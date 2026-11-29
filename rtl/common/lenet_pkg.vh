@@ -3,19 +3,6 @@
 `ifndef LENET_CFG_VH
 `define LENET_CFG_VH
 
-// -------------------------------------------------------------
-// 数值位宽约定 (与 nn_pkg_vh 保持一致)
-// -------------------------------------------------------------
-`define ACT_W   8
-`define WGT_W   8
-`define ACC_W   32
-`define BIAS_W  32
-
-`define NN_INT8_MIN   -128
-`define NN_INT8_MAX   127
-`define NN_INT32_MIN  -2147483648
-`define NN_INT32_MAX  2147483647
-`define NN_INT32_ZERO 0
 
 // -------------------------------------------------------------
 // 池化类型: 0=MAX, 1=AVG

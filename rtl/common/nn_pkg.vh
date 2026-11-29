@@ -9,8 +9,8 @@
 `define NN_INT32_MAX 2147483647
 `define NN_INT32_ZERO 0
 
-`define ACT_W = 8
-`define WGT_W = 8
-`define ACC_W = 32
+`define ACT_W  8
+`define WGT_W  8
+`define ACC_W  32
 
 `endif
