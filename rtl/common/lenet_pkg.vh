@@ -1,7 +1,7 @@
 //  lenet参数
 
-`ifndef LENET_CFG_VH
-`define LENET_CFG_VH
+`ifndef LENET_PKG_VH
+`define LENET_PKG_VH
 
 
 // -------------------------------------------------------------
@@ -131,4 +131,4 @@
 `define BUF_FC2_DEPTH   `FC2_ELEMS
 `define BUF_FC3_DEPTH   `FC3_ELEMS
 
-`endif // LENET_CFG_VH
+`endif // LENET_PKG_VH
