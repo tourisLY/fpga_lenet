@@ -30,15 +30,15 @@ module fc_layer
 
     output wire x_en,
     output wire [XAW-1:0] x_addr,
-    output wire signed [ACT_W-1:0] x_data,
+    input wire signed [ACT_W-1:0] x_data,
 
     output wire w_en,
     output wire [WAW-1:0] w_addr,
-    output wire signed [WGT_W-1:0] w_data,
+    input wire signed [WGT_W-1:0] w_data,
     
     output wire b_en,
     output wire [BAW-1:0] b_addr,
-    output wire signed [ACC_W-1:0] b_data,
+    input wire signed [ACC_W-1:0] b_data,
 
     output reg o_wr_en,
     output reg [OAW-1:0] o_wr_addr,
@@ -108,7 +108,7 @@ module fc_layer
             end
             WRITE: begin
                 if(idx == OUT_N-1)next_sate = DONE;
-                else next_sate = WRITE;
+                else next_sate = CALC;
             end
             DONE: next_sate = IDLE;
             default: next_sate = IDLE;
@@ -141,6 +141,7 @@ module fc_layer
                     end
                 end
                 CALC:begin
+                    o_wr_en <= 0;
                     if(fc_had_run == 0)begin
                         fc_start <= 1;
                         fc_had_run <= 1;
