@@ -51,19 +51,23 @@ module fc_neuron
         .clk(clk),
         .rst_n(rst_n),
 
-        .i_valid(done),
+        .i_valid(relu_start),
         .in_data(acc),
 
-        .o_valid(),
-        .out_data(o_q)
+        .o_valid(relu_done),
+        .out_data(relu_out)
     );
 
-    reg [$clog2(IN_N):0] idx_reg;
-    reg [%clog2(IN_N):0] i;
+    reg [IDX_W-1:0] idx_reg;
+    reg [XAW-1:0] i;
     reg signed [ACC_W-1:0] acc;
+    
+    reg relu_start;
+    wire relu_done;
+    wire signed [ACT_W-1:0] relu_out;
 
-    localparam IDLE = 2'b0, READ = 2'b1, MAC = 2'b10, DONE = 2'b11;
-    reg [1:0] state, next_state;
+    localparam IDLE = 3'b0, READ = 3'b1, MAC = 3'b10, DONE = 3'b11, WAIT = 3'b100;
+    reg [2:0] state, next_state;
 
     always @(posedge clk or negedge rst_n) begin
         if(!rst_n)begin
@@ -83,31 +87,98 @@ module fc_neuron
                 end
             end
             READ:begin
+                next_state = WAIT;
+            end
+            WAIT:begin
                 next_state = MAC;
             end
             MAC:begin
                 if(i == IN_N-1)begin
                     next_state = DONE;
                 end
+                else begin
+                    next_state = READ;
+                end
             end
             DONE:begin
-                next_state = IDLE;
+                if(relu_done)begin
+                    next_state = IDLE;
+                end
+                else begin
+                    next_state = DONE;
+                end
             end
         endcase
     end
 
     always @(posedge clk or negedge rst_n)begin
         if(!rst_n)begin
+            x_en <= 0;
+            w_en <= 0;
+            b_en <= 0;
+            x_addr <= 0;
+            w_addr <= 0;
+            b_addr <= 0;
+            idx_reg <= 0;
+            i <= 0;
+            acc <= 0;
+            busy <= 0;
+            done <= 0;
+            relu_start <= 0;
         end
         else begin
             case(state)
                 IDLE:begin
+                    done <= 0;
+                    busy <= 0;
+                    x_en <= 0;
+                    w_en <= 0;
+                    b_en <= 0;
+                    if(start)begin
+                        i <= 0;
+                        idx_reg <= idx;
+                        acc <= 0;
+                        busy <= 1;
+                        done <= 0;
+                    end
                 end
                 READ:begin
+                    x_en <= 1;
+                    w_en <= 1;
+                    b_en <= 1;
+
+                    x_addr <= i;
+                    w_addr <= idx_reg * IN_N + i;
+                    b_addr <= idx_reg;
+                end
+                WAIT:begin
+                    x_en <= 0;
+                    w_en <= 0;
+                    b_en <= 0;
                 end
                 MAC:begin
+                    
+                    if(i == IN_N-1)begin
+                        acc <= acc + x_data * w_data + b_data;
+                    end
+                    else begin
+                        acc <= acc + x_data * w_data;
+                    end
+                    if(i == IN_N-1)begin
+                        i <= 0;
+                        relu_start <= 1;
+                    end
+                    else begin
+                        i <= i + 1;
+                    end
                 end
                 DONE:begin
+                    relu_start <= 0;
+                    if(relu_done)begin
+                        done <= 1;
+                        busy <= 0;
+                        o_q <= relu_out;
+                    end
                 end
             endcase
         end
