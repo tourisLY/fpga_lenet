@@ -56,4 +56,70 @@ module conv_core
 
     output reg signed [ACT_W-1:0] o_q
 );
+
+    localparam IDLE = 3'b000, BIAS = 3'b001, READ = 2'b010,
+                MAC = 3'b011, DONE = 3'b100; 
+    reg [2:0] state, next_state;
+
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            state <= IDLE;
+        end else begin
+            state <= next_state;
+        end
+    end
+
+    always @(*) begin
+        case(state)
+            IDLE: begin
+                if(start) next_state = BIAS;
+                else next_state = IDLE;
+            end
+            BIAS: begin
+                next_state = READ;
+            end
+            READ: begin
+                if(mac_done) next_state = DONE;
+                else next_state = MAC;
+            end
+            MAC: begin
+                if(mac_done) next_state = DONE;
+                else next_state = MAC;
+            end
+            DONE: begin
+                next_state = IDLE;
+            end
+            default: next_state = IDLE;
+        endcase
+    end
+
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            busy <= 0;
+            done <= 0;
+        end else begin
+            case(state)
+                IDLE: begin
+                    busy <= 0;
+                    done <= 0;
+                end
+                BIAS: begin
+                    busy <= 1;
+                    done <= 0;
+                end
+                READ: begin
+                    busy <= 1;
+                    done <= 0;
+                end
+                MAC: begin
+                    busy <= 1;
+                    done <= 0;
+                end
+                DONE: begin
+                    busy <= 0;
+                    done <= 1;
+                end
+            endcase
+        end
+    end
 endmodule
