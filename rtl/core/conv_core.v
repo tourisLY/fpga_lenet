@@ -76,11 +76,12 @@ module conv_core
                 else next_state = IDLE;
             end
             BIAS: begin
-                next_state = READ;
+                if(bias_state == 2)next_state = READ;
+                else next_state = BIAS;
             end
             READ: begin
-                if(mac_done) next_state = DONE;
-                else next_state = MAC;
+                if(read_state == 1)next_state = MAC;
+                else next_state =READ;
             end
             MAC: begin
                 if(mac_done) next_state = DONE;
@@ -93,6 +94,19 @@ module conv_core
         endcase
     end
 
+    reg [ICW-1:0] ic;
+    reg [KW-1:0] kh;
+    reg [KW-1:0] kw;
+
+
+    reg [OCW-1:0] oc_r;
+    reg [OHW-1:0] oh_r;
+    reg [OWW-1:0] ow_r;
+    reg [1:0] bias_state;
+    reg [1:0] read_state;
+    localparam MAC_CYCLES = IC * K * K;
+
+    reg signed [ACC_W-1:0] acc_data;
     always @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             busy <= 0;
@@ -102,18 +116,70 @@ module conv_core
                 IDLE: begin
                     busy <= 0;
                     done <= 0;
+                    if(start)begin
+                        busy <= 1;
+                        done <= 0;
+
+                        oc_r <= oc;
+                        oh_r <= oh;
+                        ow_r <= ow;
+
+                        bias_state <= 0;
+                        read_state <= 0;
+                        acc_data <= 0;
+                    end
                 end
                 BIAS: begin
-                    busy <= 1;
-                    done <= 0;
+                    case(bias_state)
+                        0:begin
+                            b_rd_en <= 1;
+                            b_rd_addr <= oc_r;
+                            bias_state <= 1;
+                        end
+                        1:begin
+                            b_rd_en <= 0;
+                            bias_state <= 2;
+                        end
+                        2:begin
+                            acc_data <= b_data;
+                            bias_state <= 0;
+                        end
+                    endcase
                 end
                 READ: begin
-                    busy <= 1;
-                    done <= 0;
+                    case(read_state)
+                        0:begin
+                            i_rd_en <= 1;
+                            i_rd_addr <= (ic * IH + ih) * IW + iw;
+
+                            w_rd_en <= 1;
+                            w_rd_addr <= ((oc_r * IC + ic) * K + kh) * K + kw; 
+                            read_state <= 1;
+                        end
+                        1:begin
+                            i_rd_en <= 0;
+                            i_rd_addr <= 0;
+                            w_rd_en <= 0;
+                            w_rd_addr <= 0;
+                            read_state <= 0;
+                        end
+                    endcase
                 end
                 MAC: begin
-                    busy <= 1;
-                    done <= 0;
+                    acc_data <= acc_data + i_data * w_data;
+
+                    if(kw == K-1)begin
+                        kw <= 0;
+                        if(ic == IC-1)begin
+                            ic <= 0;
+                        end
+                        else begin
+                            ic <= ic + 1;
+                        end
+                    end
+                    else begin
+                        kw <= kw + 1;
+                    end
                 end
                 DONE: begin
                     busy <= 0;
