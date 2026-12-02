@@ -57,6 +57,27 @@ module conv_core
     output reg signed [ACT_W-1:0] o_q
 );
 
+
+    requant #(
+        .IN_W(ACC_W)
+        .OUT_W(ACT_W),
+        .SHIFT(SHIFT),
+        .RELU(RELU)
+    )
+    u_requant
+    (
+        .clk(clk),
+        .rst_n(rst_n),
+
+        .i_valid(),
+        .in_data(acc_data),
+
+        .o_valid(),
+        .out_data(o_q)
+    );
+
+
+
     localparam IDLE = 3'b000, BIAS = 3'b001, READ = 2'b010,
                 MAC = 3'b011, DONE = 3'b100; 
     reg [2:0] state, next_state;
