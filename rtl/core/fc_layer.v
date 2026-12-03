@@ -5,7 +5,7 @@
 module fc_layer
 #(
     parameter IN_N = 400,
-    parameter OUT_N = 100,
+    parameter OUT_N = 120,
 
     parameter ACT_W = `ACT_W,
     parameter WGT_W = `WGT_W,
@@ -86,32 +86,32 @@ module fc_layer
         .o_q(fc_o_q)
     );
     localparam IDLE = 2'b00, CALC = 2'b01, WRITE = 2'b10, DONE = 2'b11;
-    reg [1:0] state, next_sate;
+    reg [1:0] state, next_state;
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state <= IDLE;
         end else begin
-            state <= next_sate;
+            state <= next_state;
         end
     end
 
     always @(*)begin
         case (state)
             IDLE:begin 
-                if(start)next_sate = CALC;
-                else next_sate = IDLE;
+                if(start)next_state = CALC;
+                else next_state = IDLE;
             end
             CALC:begin
-                if(fc_done)next_sate = WRITE;
-                else next_sate = CALC;
+                if(fc_done)next_state = WRITE;
+                else next_state = CALC;
             end
             WRITE: begin
-                if(idx == OUT_N-1)next_sate = DONE;
-                else next_sate = CALC;
+                if(idx == OUT_N-1)next_state = DONE;
+                else next_state = CALC;
             end
-            DONE: next_sate = IDLE;
-            default: next_sate = IDLE;
+            DONE: next_state = IDLE;
+            default: next_state = IDLE;
         endcase 
     end
 
@@ -135,6 +135,7 @@ module fc_layer
                     fc_start <= 0;
                     fc_had_run <= 0;
                     idx <= 0;
+                    o_wr_en <= 0;
                     if(start)begin
                         busy <= 1;
                         done <= 0;
