@@ -57,6 +57,20 @@ module conv_core
     output reg signed [ACT_W-1:0] o_q
 );
 
+    
+    reg [ICW-1:0] ic;
+    reg [KW-1:0] kh;
+    reg [KW-1:0] kw;
+
+
+    reg [OCW-1:0] oc_r;
+    reg [OHW-1:0] oh_r;
+    reg [OWW-1:0] ow_r;
+    reg [1:0] bias_state;
+    reg [1:0] read_state;
+    // localparam MAC_CYCLES = IC * K * K;
+
+    reg signed [ACC_W-1:0] acc_data;
     reg relu_start;
     wire relu_done;
     wire signed [ACT_W-1:0] relu_out;
@@ -81,8 +95,8 @@ module conv_core
 
 
 
-    localparam IDLE = 3'b000, BIAS = 3'b001, READ = 2'b010,
-                MAC = 3'b011, DONE = 3'b100, RELU = 3'b101; 
+    localparam IDLE = 3'b000, BIAS = 3'b001, READ = 3'b010,
+                MAC = 3'b011, DONE = 3'b100, WAIT = 3'b101; 
     reg [2:0] state, next_state;
 
     always @(posedge clk or negedge rst_n) begin
@@ -108,12 +122,12 @@ module conv_core
                 else next_state =READ;
             end
             MAC: begin
-                if(ic == IC-1 && kh == K-1 && kw == K-1) next_state = RELU;
+                if(ic == IC-1 && kh == K-1 && kw == K-1) next_state = WAIT;
                 else next_state = READ;
             end
-            RELU: begin
+            WAIT: begin
                 if(relu_done) next_state = DONE;
-                else next_state = RELU;
+                else next_state = WAIT;
             end
             DONE: begin
                 next_state = IDLE;
@@ -122,19 +136,6 @@ module conv_core
         endcase
     end
 
-    reg [ICW-1:0] ic;
-    reg [KW-1:0] kh;
-    reg [KW-1:0] kw;
-
-
-    reg [OCW-1:0] oc_r;
-    reg [OHW-1:0] oh_r;
-    reg [OWW-1:0] ow_r;
-    reg [1:0] bias_state;
-    reg [1:0] read_state;
-    // localparam MAC_CYCLES = IC * K * K;
-
-    reg signed [ACC_W-1:0] acc_data;
     always @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             busy <= 0;
@@ -178,6 +179,7 @@ module conv_core
                         bias_state <= 0;
                         read_state <= 0;
                         acc_data <= 0;
+                        relu_start <= 0;
                     end
                 end
                 BIAS: begin
@@ -239,7 +241,7 @@ module conv_core
                         kw <= kw + 1;
                     end
                 end
-                RELU:begin
+                WAIT:begin
                     relu_start <= 0;
                     i_rd_en <= 0;
                     w_rd_en <= 0;
