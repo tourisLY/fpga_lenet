@@ -17,7 +17,7 @@ module conv_core
     parameter WGT_W = `WGT_W,
     parameter ACC_W = `ACC_W,
 
-    parameter ICW = $clog2(IC),
+    parameter ICW = (IC <= 1) ? 1 : $clog2(IC),
     parameter KW = $clog2(K),
     parameter OCW = $clog2(OC),
     parameter OHW = $clog2(OH),
@@ -57,9 +57,12 @@ module conv_core
     output reg signed [ACT_W-1:0] o_q
 );
 
+    reg relu_start;
+    wire relu_done;
+    wire signed [ACT_W-1:0] relu_out;
 
     requant #(
-        .IN_W(ACC_W)
+        .IN_W(ACC_W),
         .OUT_W(ACT_W),
         .SHIFT(SHIFT),
         .RELU(RELU)
@@ -69,17 +72,17 @@ module conv_core
         .clk(clk),
         .rst_n(rst_n),
 
-        .i_valid(),
+        .i_valid(relu_start),
         .in_data(acc_data),
 
-        .o_valid(),
-        .out_data(o_q)
+        .o_valid(relu_done),
+        .out_data(relu_out)
     );
 
 
 
     localparam IDLE = 3'b000, BIAS = 3'b001, READ = 2'b010,
-                MAC = 3'b011, DONE = 3'b100; 
+                MAC = 3'b011, DONE = 3'b100, RELU = 3'b101; 
     reg [2:0] state, next_state;
 
     always @(posedge clk or negedge rst_n) begin
@@ -105,8 +108,12 @@ module conv_core
                 else next_state =READ;
             end
             MAC: begin
-                if(mac_done) next_state = DONE;
-                else next_state = MAC;
+                if(ic == IC-1 && kh == K-1 && kw == K-1) next_state = RELU;
+                else next_state = READ;
+            end
+            RELU: begin
+                if(relu_done) next_state = DONE;
+                else next_state = RELU;
             end
             DONE: begin
                 next_state = IDLE;
@@ -125,13 +132,32 @@ module conv_core
     reg [OWW-1:0] ow_r;
     reg [1:0] bias_state;
     reg [1:0] read_state;
-    localparam MAC_CYCLES = IC * K * K;
+    // localparam MAC_CYCLES = IC * K * K;
 
     reg signed [ACC_W-1:0] acc_data;
     always @(posedge clk or negedge rst_n) begin
         if(!rst_n) begin
             busy <= 0;
             done <= 0;
+
+            i_rd_en <= 0;
+            i_rd_addr <= 0;
+            w_rd_en <= 0;
+            w_rd_addr <= 0;
+            b_rd_en <= 0;
+            b_rd_addr <= 0;
+
+            ic <= 0;
+            kh <= 0;
+            kw <= 0;
+            oc_r <= 0;
+            oh_r <= 0;
+            ow_r <= 0;
+            bias_state <= 0;
+            read_state <= 0;
+            acc_data <= 0;
+
+            relu_start <= 0;
         end else begin
             case(state)
                 IDLE: begin
@@ -144,6 +170,10 @@ module conv_core
                         oc_r <= oc;
                         oh_r <= oh;
                         ow_r <= ow;
+
+                        ic <= 0;
+                        kh <= 0;
+                        kw <= 0;
 
                         bias_state <= 0;
                         read_state <= 0;
@@ -171,7 +201,7 @@ module conv_core
                     case(read_state)
                         0:begin
                             i_rd_en <= 1;
-                            i_rd_addr <= (ic * IH + ih) * IW + iw;
+                            i_rd_addr <= (ic * IH + (oh_r + kh)) * IW + (ow_r + kw);
 
                             w_rd_en <= 1;
                             w_rd_addr <= ((oc_r * IC + ic) * K + kh) * K + kw; 
@@ -191,18 +221,31 @@ module conv_core
 
                     if(kw == K-1)begin
                         kw <= 0;
-                        if(ic == IC-1)begin
-                            ic <= 0;
+                        if(kh == K-1)begin
+                            kh <= 0;
+                            if(ic == IC-1)begin
+                                ic <= 0;
+                                relu_start <= 1;
+                            end
+                            else begin
+                                ic <= ic + 1;
+                            end
                         end
                         else begin
-                            ic <= ic + 1;
+                            kh <= kh + 1;
                         end
                     end
                     else begin
                         kw <= kw + 1;
                     end
                 end
+                RELU:begin
+                    relu_start <= 0;
+                    i_rd_en <= 0;
+                    w_rd_en <= 0;
+                end
                 DONE: begin
+                    o_q <= relu_out;
                     busy <= 0;
                     done <= 1;
                 end
