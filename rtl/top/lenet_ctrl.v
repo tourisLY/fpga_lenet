@@ -32,7 +32,13 @@ module lenet_ctrl
     output wire [16:0] b_rd_addr,
     input wire signed [ACC_W-1:0] b_data,
 
-    output reg [CLASS_W-1:0] class_id
+    output wire o_wr_en,
+    output wire [16:0] o_wr_addr,
+    output wire signed [ACT_W-1:0] o_data,
+
+    output reg [CLASS_W-1:0] class_id,
+
+    output reg [3:0] layer_sel
 );
 
     // region 模块reg、wire定义
@@ -112,7 +118,8 @@ module lenet_ctrl
     localparam FC3_OAW = $clog2(`FC3_OUT);
 
 
-    localparam ARGMAX_IAW = CLASS_NUM * ACT_W;
+
+    localparam ARGMAX_IAW = NUM_CLASSES * ACT_W;
     
     // 定义数据
     wire signed [ACT_W-1:0] conv1_i_data;
@@ -415,75 +422,236 @@ module lenet_ctrl
                 end
             end
             CONV1:begin
-                if(finish)begin
+                if(conv1_done)begin
                     next_state = POOL1;
                 end
             end
             POOL1:begin
-                if(finish)begin
+                if(pool1_done)begin
                     next_state = CONV2;
                 end
             end
             CONV2:begin
-                if(finish)begin
+                if(conv2_done)begin
                     next_state = POOL2;
                 end
             end
             POOL2:begin
-                if(finish)begin
+                if(pool2_done)begin
                     next_state = FC1;
                 end
             end
             FC1:begin
-                if(finish)begin
+                if(fc1_done)begin
                     next_state = FC2;
                 end
             end
             FC2:begin
-                if(finish)begin
+                if(fc2_done)begin
                     next_state = FC3;
                 end
             end
             FC3:begin
-                if(finish)begin
+                if(fc3_done)begin
                     next_state = ARGMAX;
                 end
             end
             ARGMAX:begin
-                if(finish)begin
+                if(argmax_done)begin
                     next_state = DONE;
                 end
+            end
+            DONE:begin
+                next_state = IDLE;
             end
         endcase
     end            
 
     always @(posedge clk or negedge rst_n) begin
         if(!rst_n)begin
+            busy <= 0;
+            done <= 0;
+            layer_sel <= 4'd0;
+            conv1_start <= 0;
+            pool1_start <= 0;
+            conv2_start <= 0;
+            pool2_start <= 0;
+            fc1_start <= 0;
+            fc2_start <= 0;
+            fc3_start <= 0;
+            argmax_start <= 0;
         end
         else begin
             case(state)
                 IDLE:begin
+                    layer_sel <= 4'd0;
                 end
                 CONV1:begin
+                    layer_sel <= 4'd1;
+                    conv1_start <= 1;
+                    if(conv1_busy || conv1_done)begin
+                        conv1_start <= 0;
+                    end
                 end
                 POOL1:begin
+                    layer_sel <= 4'd2;
+                    pool1_start <= 1;
+                    if(pool1_busy || pool1_done)begin
+                        pool1_start <= 0;
+                    end
                 end
                 CONV2:begin
+                    layer_sel <= 4'd3;
+                    conv2_start <= 1;
+                    if(conv2_busy || conv2_done)begin
+                        conv2_start <= 0;
+                    end
                 end
                 POOL2:begin
+                    layer_sel <= 4'd4;
+                    pool2_start <= 1;
+                    if(pool2_busy || pool2_done)begin
+                        pool2_start <= 0;
+                    end
                 end
                 FC1:begin
+                    layer_sel <= 4'd5;
+                    fc1_start <= 1;
+                    if(fc1_busy || fc1_done)begin
+                        fc1_start <= 0;
+                    end
                 end
                 FC2:begin
+                    layer_sel <= 4'd6;
+                    fc2_start <= 1;
+                    if(fc2_busy || fc2_done)begin
+                        fc2_start <= 0;
+                    end
                 end
                 FC3:begin
+                    layer_sel <= 4'd7;
+                    fc3_start <= 1;
+                    if(fc3_busy || fc3_done)begin
+                        fc3_start <= 0;
+                    end
                 end
                 ARGMAX:begin
+                    layer_sel <= 4'd8;
+                    argmax_start <= 1;
+                    if(argmax_done)begin
+                        argmax_start <= 0;
+                    end
+                end
+                DONE:begin
+                    layer_sel <= 4'd9;
+                    done <= 1;
+                    busy <= 0;
                 end
             endcase
         end
     end
     // endregion 状态机
+    // region 地址赋值
+    always @(*)begin
+        case(state)
+            IDLE:begin
+                i_rd_addr = 0;
+                w_rd_addr = 0;
+                b_rd_addr = 0;
+                o_wr_addr = 0;
+            end
+            CONV1:begin
+                i_rd_addr = conv1_i_addr;
+                w_rd_addr = conv1_w_addr;
+                b_rd_addr = conv1_b_addr;
+                o_wr_addr = conv1_o_addr;
+            end
+            POOL1:begin
+                i_rd_addr = pool1_i_addr;
+                w_rd_addr = 0;
+                b_rd_addr = 0;
+                o_wr_addr = pool1_o_addr;
+            end
+            CONV2:begin
+                i_rd_addr = conv2_i_addr;
+                w_rd_addr = conv2_w_addr;
+                b_rd_addr = conv2_b_addr;
+                o_wr_addr = conv2_o_addr;
+            end
+            POOL2:begin
+                i_rd_addr = pool2_i_addr;
+                w_rd_addr = 0;
+                b_rd_addr = 0;
+                o_wr_addr = pool2_o_addr;
+            end
+            FC1:begin
+                i_rd_addr = fc1_i_addr;
+                w_rd_addr = fc1_w_addr;
+                b_rd_addr = fc1_b_addr;
+                o_wr_addr = fc1_o_addr;
+            end
+            FC2:begin
+                i_rd_addr = fc2_i_addr;
+                w_rd_addr = fc2_w_addr;
+                b_rd_addr = fc2_b_addr;
+                o_wr_addr = fc2_o_addr;
+            end
+            FC3:begin
+                i_rd_addr = fc3_i_addr;
+                w_rd_addr = fc3_w_addr;
+                b_rd_addr = fc3_b_addr;
+                o_wr_addr = fc3_o_addr;
+            end 
+            ARGMAX:begin
+                i_rd_addr = 0;
+                w_rd_addr = 0;
+                b_rd_addr = 0;
+                o_wr_addr = 0;
+            end
+            DONE:begin
+                i_rd_addr = 0;
+                w_rd_addr = 0;
+                b_rd_addr = 0;
+                o_wr_addr = 0;
+            end
+        endcase
+    end
+    // endregion
+    // region 数据赋值
+    always @(*)begin
+        case(state)
+            IDLE:begin
+                o_data = 0;
+            end
+            CONV1:begin
+                o_data = conv1_o_data;
+            end
+            POOL1:begin
+                o_data = pool1_o_data;
+            end
+            CONV2:begin
+                o_data = conv2_o_data;
+            end
+            POOL2:begin
+                o_data = pool2_o_data;
+            end
+            FC1:begin
+                o_data = fc1_o_data;
+            end
+            FC2:begin
+                o_data = fc2_o_data;
+            end
+            FC3:begin
+                o_data = fc3_o_data;
+            end 
+            ARGMAX:begin
+                o_data = argmax_o_data;
+            end
+            DONE:begin
+            end
+        endcase
+    end
+    // endregion
     // region 信号驱动
 
     always @(*)begin
