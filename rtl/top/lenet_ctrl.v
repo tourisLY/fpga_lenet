@@ -21,15 +21,15 @@ module lenet_ctrl
     output reg done,
 
     output wire i_rd_en,
-    output wire [10:0] i_rd_addr,
+    output wire [16:0] i_rd_addr,
     input wire signed [ACT_W-1:0] i_data,
 
     output wire w_rd_en,
-    output wire [10:0] w_rd_addr,
+    output wire [16:0] w_rd_addr,
     input wire signed [WGT_W-1:0] w_data,
 
     output wire b_rd_en,
-    output wire [10:0] b_rd_addr,
+    output wire [16:0] b_rd_addr,
     input wire signed [ACC_W-1:0] b_data,
 
     output reg [CLASS_W-1:0] class_id
@@ -44,7 +44,7 @@ module lenet_ctrl
     reg fc1_start;
     reg fc2_start;
     reg fc3_start;
-    wire argmax_start;
+    reg argmax_start;
     // 结束信号
     wire conv1_done;
     wire pool1_done;
@@ -67,10 +67,53 @@ module lenet_ctrl
     wire conv1_i_rd_en, conv1_w_rd_en, conv1_b_rd_en;
     wire pool1_i_rd_en, pool1_w_rd_en, pool1_b_rd_en;
     wire conv2_i_rd_en, conv2_w_rd_en, conv2_b_rd_en;
-    wire pool2_i_rd_en, pool2_w_rd_en, pool2_b_rd_en
+    wire pool2_i_rd_en, pool2_w_rd_en, pool2_b_rd_en;
     wire fc1_i_rd_en, fc1_w_rd_en, fc1_b_rd_en;
-    wire fc2_i_rd_en, fc2_w_rd_en, fc2_b_rd_en
+    wire fc2_i_rd_en, fc2_w_rd_en, fc2_b_rd_en;
     wire fc3_i_rd_en, fc3_w_rd_en, fc3_b_rd_en;
+    // 输出使能
+    wire conv1_o_wr_en;
+    wire pool1_o_wr_en;
+    wire conv2_o_wr_en;
+    wire pool2_o_wr_en;
+    wire fc1_o_wr_en;
+    wire fc2_o_wr_en;
+    wire fc3_o_wr_en;
+    // 设定地址宽度
+    localparam CONV1_IAW = $clog2(`CONV1_IC * `CONV1_IH * `CONV1_IW);
+    localparam CONV1_WAW = $clog2(`CONV1_W_NUM);
+    localparam CONV1_BAW = $clog2(`CONV1_B_NUM);
+    localparam CONV1_OAW = $clog2(`CONV1_OC * `CONV1_OH * `CONV1_OW);
+
+    localparam POOL1_IAW = $clog2(`POOL1_C * `POOL1_IH * `POOL1_IW);
+    localparam POOL1_OAW = $clog2(`POOL1_C * `POOL1_OH * `POOL1_OW);
+
+    localparam CONV2_IAW = $clog2(`CONV2_IC * `CONV2_IH * `CONV2_IW);
+    localparam CONV2_WAW = $clog2(`CONV2_W_NUM);
+    localparam CONV2_BAW = $clog2(`CONV2_B_NUM);
+    localparam CONV2_OAW = $clog2(`CONV2_OC * `CONV2_OH * `CONV2_OW);    
+
+    localparam POOL2_IAW = $clog2(`POOL2_C * `POOL2_IH * `POOL2_IW);
+    localparam POOL2_OAW = $clog2(`POOL2_C * `POOL2_OH * `POOL2_OW);
+
+    localparam FC1_IAW = $clog2(`FC1_IN);
+    localparam FC1_WAW = $clog2(`FC1_W_NUM);
+    localparam FC1_BAW = $clog2(`FC1_B_NUM);
+    localparam FC1_OAW = $clog2(`FC1_OUT);
+
+    localparam FC2_IAW = $clog2(`FC2_IN);
+    localparam FC2_WAW = $clog2(`FC2_W_NUM);
+    localparam FC2_BAW = $clog2(`FC2_B_NUM);
+    localparam FC2_OAW = $clog2(`FC2_OUT);
+
+    localparam FC3_IAW = $clog2(`FC3_IN);
+    localparam FC3_WAW = $clog2(`FC3_W_NUM);
+    localparam FC3_BAW = $clog2(`FC3_B_NUM);
+    localparam FC3_OAW = $clog2(`FC3_OUT);
+
+
+    localparam ARGMAX_IAW = CLASS_NUM * ACT_W;
+    
     // 定义数据
     wire signed [ACT_W-1:0] conv1_i_data;
     wire signed [WGT_W-1:0] conv1_w_data;
@@ -91,57 +134,51 @@ module lenet_ctrl
     wire signed [ACT_W-1:0] fc1_i_data;
     wire signed [WGT_W-1:0] fc1_w_data;
     wire signed [ACC_W-1:0] fc1_b_data;
-    wire signed [ACC_W-1:0] fc1_o_data;
+    wire signed [ACT_W-1:0] fc1_o_data;
 
     wire signed [ACT_W-1:0] fc2_i_data;
     wire signed [WGT_W-1:0] fc2_w_data;
     wire signed [ACC_W-1:0] fc2_b_data;
-    wire signed [ACC_W-1:0] fc2_o_data;
+    wire signed [ACT_W-1:0] fc2_o_data;
 
     wire signed [ACT_W-1:0] fc3_i_data;
     wire signed [WGT_W-1:0] fc3_w_data;
     wire signed [ACC_W-1:0] fc3_b_data;
-    wire signed [ACC_W-1:0] fc3_o_data;
-    // 设定地址宽度
-    localparam CONV1_IAW = $clog2(`CONV1_IC * `CONV1_IH * `CONV1_IW);
-    localparam CONV1_WAW = $clog2(`CONV1_W_NUM);
-    localparam CONV1_BAW = $clog2(`CONV1_B_NUM);
-    localparam CONV1_OAW = $clog2(`CONV1_OC * `CONV1_OH * `CONV1_OW);
+    wire signed [ACT_W-1:0] fc3_o_data;
 
-    localparam POOL1_IAW = $clog2(`POOL1_IC * `POOL1_IH * `POOL1_IW);
-    localparam POOL1_OAW = $clog2(`POOL1_OC * `POOL1_OH * `POOL1_OW);
-
-    localparam CONV2_IAW = $clog2(`CONV2_IC * `CONV2_IH * `CONV2_IW);
-    localparam CONV2_WAW = $clog2(`CONV2_W_NUM);
-    localparam CONV2_BAW = $clog2(`CONV2_B_NUM);
-    localparam CONV2_OAW = $clog2(`CONV2_OC * `CONV2_OH * `CONV2_OW);    
-
-    localparam POOL2_IAW = $clog2(`POOL2_IC * `POOL2_IH * `POOL2_IW);
-    localparam POOL2_OAW = $clog2(`POOL2_OC * `POOL2_OH * `POOL2_OW);
-
-    localparam FC1_IAW = $clog2(`FC1_IC * `FC1_IH * `FC1_IW);
-    localparam FC1_WAW = $clog2(`FC1_W_NUM);
-    localparam FC1_BAW = $clog2(`FC1_B_NUM);
-    localparam FC1_OAW = $clog2(`FC1_OC * `FC1_OH * `FC1_OW);
-
-    localparam FC2_IAW = $clog2(`FC2_IC * `FC2_IH * `FC2_IW);
-    localparam FC2_WAW = $clog2(`FC2_W_NUM);
-    localparam FC2_BAW = $clog2(`FC2_B_NUM);
-    localparam FC2_OAW = $clog2(`FC2_OC * `FC2_OH * `FC2_OW);
-
-    localparam FC3_IAW = $clog2(`FC3_IC * `FC3_IH * `FC3_IW);
-    localparam FC3_WAW = $clog2(`FC3_W_NUM);
-    localparam FC3_BAW = $clog2(`FC3_B_NUM);
-    localparam FC3_OAW = $clog2(`FC3_OC * `FC3_OH * `FC3_OW);
-
-    localparam ARGMAX_IAW = $clog2(`ARGMAX_IC * `ARGMAX_IH * `ARGMAX_IW);
-    
+    wire signed [ARGMAX_IAW-1:0] argmax_i_data;
 
     // 设定地址
     wire [CONV1_IAW-1:0] conv1_i_addr;
     wire [CONV1_WAW-1:0] conv1_w_addr;
     wire [CONV1_BAW-1:0] conv1_b_addr;
     wire [CONV1_OAW-1:0] conv1_o_addr;
+
+    wire [POOL1_IAW-1:0] pool1_i_addr;
+    wire [POOL1_OAW-1:0] pool1_o_addr;
+
+    wire [CONV2_IAW-1:0] conv2_i_addr;
+    wire [CONV2_WAW-1:0] conv2_w_addr;
+    wire [CONV2_BAW-1:0] conv2_b_addr;
+    wire [CONV2_OAW-1:0] conv2_o_addr;
+
+    wire [POOL2_IAW-1:0] pool2_i_addr;
+    wire [POOL2_OAW-1:0] pool2_o_addr;
+
+    wire [FC1_IAW-1:0] fc1_i_addr;
+    wire [FC1_WAW-1:0] fc1_w_addr;
+    wire [FC1_BAW-1:0] fc1_b_addr;
+    wire [FC1_OAW-1:0] fc1_o_addr;
+
+    wire [FC2_IAW-1:0] fc2_i_addr;
+    wire [FC2_WAW-1:0] fc2_w_addr;
+    wire [FC2_BAW-1:0] fc2_b_addr;
+    wire [FC2_OAW-1:0] fc2_o_addr;
+
+    wire [FC3_IAW-1:0] fc3_i_addr;
+    wire [FC3_WAW-1:0] fc3_w_addr;
+    wire [FC3_BAW-1:0] fc3_b_addr;
+    wire [FC3_OAW-1:0] fc3_o_addr; 
 
     // endregion 模块reg、wire定义
     // region 例化模块
@@ -154,7 +191,9 @@ module lenet_ctrl
         .W(`CONV1_IW),
         .ACT_W(ACT_W),
         .WGT_W(WGT_W),
-        .ACC_W(ACC_W)
+        .ACC_W(ACC_W),
+        .SHIFT(8),
+        .RELU(1)
     )
     conv1(
         .clk(clk),
@@ -163,7 +202,7 @@ module lenet_ctrl
         .done(conv1_done),
         .busy(conv1_busy),
         .i_rd_en(conv1_i_rd_en),
-        .i_wr_addr(conv1_i_addr),
+        .i_rd_addr(conv1_i_addr),
         .i_data(conv1_i_data),
         .w_rd_en(conv1_w_rd_en),
         .w_rd_addr(conv1_w_addr),
@@ -171,58 +210,183 @@ module lenet_ctrl
         .b_rd_en(conv1_b_rd_en),
         .b_rd_addr(conv1_b_addr),
         .b_data(conv1_b_data),
-        .o_rd_en(conv1_o_wr_en),
-        .o_rd_addr(conv1_o_addr),
+        .o_wr_en(conv1_o_wr_en),
+        .o_wr_addr(conv1_o_addr),
         .o_data(conv1_o_data)
     );
     // POOL1
     pool2x2 #(
-        
+        .IW(`POOL1_IW),
+        .IH(`POOL1_IH),
+        .C(`POOL1_C),
+        .OW(`POOL1_OW),
+        .OH(`POOL1_OH)
     )
     pool1(
-
+        .clk(clk),
+        .rst_n(rst_n),
+        .start(pool1_start),
+        .done(pool1_done),
+        .busy(pool1_busy),
+        .i_rd_en(pool1_i_rd_en),
+        .i_rd_addr(pool1_i_addr),
+        .i_data(pool1_i_data),
+        .o_wr_en(pool1_o_wr_en),
+        .o_wr_addr(pool1_o_addr),
+        .o_data(pool1_o_data)
     );
     // CONV2
     conv_layer #(
-
+        .IC(`CONV2_IC),
+        .OC(`CONV2_OC),
+        .K(`CONV2_K),
+        .H(`CONV2_IH),
+        .W(`CONV2_IW),
+        .ACT_W(ACT_W),
+        .WGT_W(WGT_W),
+        .ACC_W(ACC_W),
+        .SHIFT(8),
+        .RELU(1)
     )
     conv2(
-
+        .clk(clk),
+        .rst_n(rst_n),
+        .start(conv2_start),
+        .done(conv2_done),  
+        .busy(conv2_busy),
+        .i_rd_en(conv2_i_rd_en),
+        .i_rd_addr(conv2_i_addr),
+        .i_data(conv2_i_data),
+        .w_rd_en(conv2_w_rd_en),
+        .w_rd_addr(conv2_w_addr),
+        .w_data(conv2_w_data),
+        .b_rd_en(conv2_b_rd_en),
+        .b_rd_addr(conv2_b_addr),
+        .b_data(conv2_b_data),
+        .o_wr_en(conv2_o_wr_en),
+        .o_wr_addr(conv2_o_addr),
+        .o_data(conv2_o_data)
     );
     // POOL2
     pool2x2 #(
-        
+        .IW(`POOL2_IW),
+        .IH(`POOL2_IH),
+        .C(`POOL2_C),
+        .OW(`POOL2_OW),
+        .OH(`POOL2_OH)
     )
     pool2(
-
+        .clk(clk),
+        .rst_n(rst_n),
+        .start(pool2_start),
+        .done(pool2_done),
+        .busy(pool2_busy),
+        .i_rd_en(pool2_i_rd_en),
+        .i_rd_addr(pool2_i_addr),
+        .i_data(pool2_i_data),
+        .o_wr_en(pool2_o_wr_en),
+        .o_wr_addr(pool2_o_addr),
+        .o_data(pool2_o_data)
     );
     // FC1
     fc_layer #(
-
+        .IN_N(`FC1_IN),
+        .OUT_N(`FC1_OUT),
+        .ACT_W(ACT_W),
+        .WGT_W(WGT_W),
+        .ACC_W(ACC_W),
+        .SHIFT(8),
+        .RELU(1)
     )
     fc1(
-
+        .clk(clk),
+        .rst_n(rst_n),
+        .start(fc1_start),
+        .done(fc1_done),
+        .busy(fc1_busy),
+        .x_en(fc1_i_rd_en),
+        .x_addr(fc1_i_addr),
+        .x_data(fc1_i_data),
+        .w_en(fc1_w_rd_en),
+        .w_addr(fc1_w_addr),
+        .w_data(fc1_w_data),
+        .b_en(fc1_b_rd_en),
+        .b_addr(fc1_b_addr),
+        .b_data(fc1_b_data),
+        .o_wr_en(fc1_o_wr_en),
+        .o_wr_addr(fc1_o_addr),
+        .o_wr_data(fc1_o_data)
     );
     // FC2
     fc_layer #(
-
+        .IN_N(`FC2_IN),    
+        .OUT_N(`FC2_OUT),
+        .ACT_W(ACT_W),
+        .WGT_W(WGT_W),
+        .ACC_W(ACC_W),
+        .SHIFT(8),
+        .RELU(1)
     )
     fc2(
-
+        .clk(clk),
+        .rst_n(rst_n),
+        .start(fc2_start),
+        .done(fc2_done),
+        .busy(fc2_busy),
+        .x_en(fc2_i_rd_en),
+        .x_addr(fc2_i_addr),
+        .x_data(fc2_i_data),
+        .w_en(fc2_w_rd_en),
+        .w_addr(fc2_w_addr),
+        .w_data(fc2_w_data),
+        .b_en(fc2_b_rd_en),
+        .b_addr(fc2_b_addr),
+        .b_data(fc2_b_data),
+        .o_wr_en(fc2_o_wr_en),
+        .o_wr_addr(fc2_o_addr),
+        .o_wr_data(fc2_o_data)
     );
     // FC3
     fc_layer #(
-
+        .IN_N(`FC3_IN),    
+        .OUT_N(`FC3_OUT),
+        .ACT_W(ACT_W),
+        .WGT_W(WGT_W),
+        .ACC_W(ACC_W),
+        .SHIFT(8),
+        .RELU(1)
     )
     fc3(
-
+        .clk(clk),
+        .rst_n(rst_n),
+        .start(fc3_start),
+        .done(fc3_done),
+        .busy(fc3_busy),
+        .x_en(fc3_i_rd_en),
+        .x_addr(fc3_i_addr),
+        .x_data(fc3_i_data),
+        .w_en(fc3_w_rd_en),
+        .w_addr(fc3_w_addr),
+        .w_data(fc3_w_data),
+        .b_en(fc3_b_rd_en),
+        .b_addr(fc3_b_addr),
+        .b_data(fc3_b_data),
+        .o_wr_en(fc3_o_wr_en),
+        .o_wr_addr(fc3_o_addr),
+        .o_wr_data(fc3_o_data)
     );
     // ARGMAX
     argmax #(
-        
+        .IN_W(ACT_W),
+        .CLASS_NUM(NUM_CLASSES)
     )
-    argmax(
-
+    u_argmax(
+        .clk(clk),
+        .rst_n(rst_n),
+        .i_valid(argmax_start),
+        .i_vals(argmax_i_data),
+        .o_valid(argmax_done),
+        .o_idx(class_id)
     );
     // endregion 例化模块
     // region 状态机
