@@ -36,11 +36,29 @@ module lenet_ctrl
 );
 
     // region 模块reg、wire定义
+    // 启动信号
+    wire conv1_done;
+    wire pool1_done;
+    wire conv2_done;
+    wire pool2_done;
+    wire fc1_done;
+    wire fc2_done;
+    wire fc3_done;
+    wire argmax_done;
+    // 结束信号
+    wire conv1_done;
+    wire pool1_done;
+    wire conv2_done;
+    wire pool2_done;
+    wire fc1_done;
+    wire fc2_done;
+    wire fc3_done;
+    wire argmax_done;
     // endregion 模块reg、wire定义
     // region 例化模块
     // CONV1
     conv_layer #(
-
+        
     )
     conv1(
 
