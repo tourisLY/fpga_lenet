@@ -389,6 +389,8 @@ module lenet_ctrl
         .o_idx(class_id)
     );
     // endregion 例化模块
+
+    
     // region 状态机
     localparam IDLE = 4'd0, CONV1 = 4'd1, POOL1 = 4'd2,
                 CONV2 = 4'd3, POOL2 = 4'd4, FC1 = 4'd5, 
@@ -482,5 +484,72 @@ module lenet_ctrl
         end
     end
     // endregion 状态机
+    // region 信号驱动
 
+    always @(*)begin
+        case(state)
+            IDLE:begin
+                i_rd_en = 0;
+                w_rd_en = 0;
+                b_rd_en = 0;
+                o_wr_en = 0;
+            end
+            CONV1:begin
+                i_rd_en = conv1_i_rd_en;
+                w_rd_en = conv1_w_rd_en;
+                b_rd_en = conv1_b_rd_en;
+                o_wr_en = conv1_o_wr_en;
+            end
+            POOL1:begin
+                i_rd_en = pool1_i_rd_en;
+                w_rd_en = 0;
+                b_rd_en = 0;
+                o_wr_en = pool1_o_wr_en;
+            end
+            CONV2:begin
+                i_rd_en = conv2_i_rd_en;
+                w_rd_en = conv2_w_rd_en;
+                b_rd_en = conv2_b_rd_en;
+                o_wr_en = conv2_o_wr_en;
+            end
+            POOL2:begin
+                i_rd_en = pool2_i_rd_en;
+                w_rd_en = 0;
+                b_rd_en = 0;
+                o_wr_en = pool2_o_wr_en;
+            end
+            FC1:begin
+                i_rd_en = fc1_i_rd_en;
+                w_rd_en = fc1_w_rd_en;
+                b_rd_en = fc1_b_rd_en;
+                o_wr_en = fc1_o_wr_en;
+            end
+            FC2:begin
+                i_rd_en = fc2_i_rd_en;
+                w_rd_en = fc2_w_rd_en;
+                b_rd_en = fc2_b_rd_en;
+                o_wr_en = fc2_o_wr_en;
+            end
+            FC3:begin
+                i_rd_en = fc3_i_rd_en;
+                w_rd_en = fc3_w_rd_en;
+                b_rd_en = fc3_b_rd_en;
+                o_wr_en = fc3_o_wr_en;
+            end
+            ARGMAX:begin
+                i_rd_en = 0;
+                w_rd_en = 0;
+                b_rd_en = 0;
+                o_wr_en = 0;
+            end
+            DONE:begin
+                i_rd_en = 0;
+                w_rd_en = 0;
+                b_rd_en = 0;
+                o_wr_en = 0;
+            end
+        endcase
+    end
+
+    // endregion 信号驱动
 endmodule
