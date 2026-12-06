@@ -51,7 +51,7 @@ module conv_layer #(
     
     output reg o_wr_en,
     output reg [OAW-1:0] o_wr_addr,
-    output reg signed [ACC_W-1:0] o_data
+    output reg signed [ACT_W-1:0] o_data
 );
 
     wire conv_busy, conv_done;
