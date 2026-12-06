@@ -32,18 +32,25 @@ module argmax
     end
 
     function [$clog2(CLASS_NUM)-1:0] argmax_func;
-        input signed [CLASS_NUM*IN_W-1:0] vals;
-        integer i;
-        reg signed [IN_W-1:0] max_val;
-        begin
-            max_val = vals[IN_W-1:0];
-            argmax_func = 0;
-            for(i=1; i<CLASS_NUM; i=i+1) begin
-                if(vals[(i+1)*IN_W-1:i*IN_W] > max_val) begin
-                    max_val = vals[(i+1)*IN_W-1:i*IN_W];
-                    argmax_func = i[$clog2(CLASS_NUM)-1:0];
-                end
-            end
-        end
-    endfunction
+       input signed [CLASS_NUM*IN_W-1:0] vals;
+       integer i;
+       reg signed [IN_W-1:0] max_val;
+       reg signed [IN_W-1:0] cur_val;
+       reg [CLASS_NUM*IN_W-1:0] tmp;
+       begin
+           tmp = vals;
+           max_val = tmp[IN_W-1:0];
+           argmax_func = 0;
+
+           for(i=1; i<CLASS_NUM; i=i+1) begin
+               tmp = tmp >> IN_W;
+               cur_val = tmp[IN_W-1:0];
+
+               if(cur_val > max_val) begin
+                   max_val = cur_val;
+                   argmax_func = i[$clog2(CLASS_NUM)-1:0];
+               end
+           end
+       end
+   endfunction
 endmodule

@@ -20,21 +20,21 @@ module lenet_ctrl
     output reg busy,
     output reg done,
 
-    output wire i_rd_en,
-    output wire [16:0] i_rd_addr,
+    output reg i_rd_en,
+    output reg [16:0] i_rd_addr,
     input wire signed [ACT_W-1:0] i_data,
 
-    output wire w_rd_en,
-    output wire [16:0] w_rd_addr,
+    output reg w_rd_en,
+    output reg [16:0] w_rd_addr,
     input wire signed [WGT_W-1:0] w_data,
 
-    output wire b_rd_en,
-    output wire [16:0] b_rd_addr,
+    output reg b_rd_en,
+    output reg [16:0] b_rd_addr,
     input wire signed [ACC_W-1:0] b_data,
 
-    output wire o_wr_en,
-    output wire [16:0] o_wr_addr,
-    output wire signed [ACT_W-1:0] o_data,
+    output reg o_wr_en,
+    output reg [16:0] o_wr_addr,
+    output reg signed [ACT_W-1:0] o_data,
 
     output reg [CLASS_W-1:0] class_id,
 
@@ -68,7 +68,6 @@ module lenet_ctrl
     wire fc1_busy;
     wire fc2_busy;
     wire fc3_busy;
-    wire argmax_busy;
     // 地址使能
     wire conv1_i_rd_en, conv1_w_rd_en, conv1_b_rd_en;
     wire pool1_i_rd_en, pool1_w_rd_en, pool1_b_rd_en;
@@ -153,7 +152,8 @@ module lenet_ctrl
     wire signed [ACC_W-1:0] fc3_b_data;
     wire signed [ACT_W-1:0] fc3_o_data;
 
-    wire signed [ARGMAX_IAW-1:0] argmax_i_data;
+    reg signed [ARGMAX_IAW-1:0] argmax_i_data;
+    wire [CLASS_W-1:0] argmax_idx;
 
     // 设定地址
     wire [CONV1_IAW-1:0] conv1_i_addr;
@@ -186,8 +186,28 @@ module lenet_ctrl
     wire [FC3_WAW-1:0] fc3_w_addr;
     wire [FC3_BAW-1:0] fc3_b_addr;
     wire [FC3_OAW-1:0] fc3_o_addr; 
+    // 数据广播
+    assign conv1_i_data = i_data;
+    assign conv1_w_data = w_data;
+    assign conv1_b_data = b_data;
+    assign pool1_i_data = conv1_i_data;
+    assign conv2_i_data = pool1_i_data;
+    assign conv2_w_data = w_data;
+    assign conv2_b_data = b_data;
+    assign pool2_i_data = conv2_i_data;
+    assign fc1_i_data = pool2_i_data;
+    assign fc1_w_data = w_data;
+    assign fc1_b_data = b_data;
+    assign fc2_i_data = fc1_i_data;
+    assign fc2_w_data = w_data;
+    assign fc2_b_data = b_data;
+    assign fc3_i_data = fc2_i_data;
+    assign fc3_w_data = w_data;
+    assign fc3_b_data = b_data;
 
     // endregion 模块reg、wire定义
+
+    reg signed [ACT_W-1:0] logits [0:NUM_CLASSES-1];
     // region 例化模块
     // CONV1
     conv_layer #(
@@ -361,7 +381,7 @@ module lenet_ctrl
         .WGT_W(WGT_W),
         .ACC_W(ACC_W),
         .SHIFT(8),
-        .RELU(1)
+        .RELU(0)
     )
     fc3(
         .clk(clk),
@@ -393,7 +413,7 @@ module lenet_ctrl
         .i_valid(argmax_start),
         .i_vals(argmax_i_data),
         .o_valid(argmax_done),
-        .o_idx(class_id)
+        .o_idx(argmax_idx)
     );
     // endregion 例化模块
 
@@ -471,7 +491,6 @@ module lenet_ctrl
         if(!rst_n)begin
             busy <= 0;
             done <= 0;
-            layer_sel <= 4'd0;
             conv1_start <= 0;
             pool1_start <= 0;
             conv2_start <= 0;
@@ -484,71 +503,89 @@ module lenet_ctrl
         else begin
             case(state)
                 IDLE:begin
-                    layer_sel <= 4'd0;
+                    done <= 0;
+                    busy <= 0;
+                    if(start)begin
+                        busy <= 1;
+                        done <= 0;
+                    end
                 end
                 CONV1:begin
-                    layer_sel <= 4'd1;
                     conv1_start <= 1;
                     if(conv1_busy || conv1_done)begin
                         conv1_start <= 0;
                     end
                 end
                 POOL1:begin
-                    layer_sel <= 4'd2;
                     pool1_start <= 1;
                     if(pool1_busy || pool1_done)begin
                         pool1_start <= 0;
                     end
                 end
                 CONV2:begin
-                    layer_sel <= 4'd3;
                     conv2_start <= 1;
                     if(conv2_busy || conv2_done)begin
                         conv2_start <= 0;
                     end
                 end
                 POOL2:begin
-                    layer_sel <= 4'd4;
                     pool2_start <= 1;
                     if(pool2_busy || pool2_done)begin
                         pool2_start <= 0;
                     end
                 end
                 FC1:begin
-                    layer_sel <= 4'd5;
                     fc1_start <= 1;
                     if(fc1_busy || fc1_done)begin
                         fc1_start <= 0;
                     end
                 end
                 FC2:begin
-                    layer_sel <= 4'd6;
                     fc2_start <= 1;
                     if(fc2_busy || fc2_done)begin
                         fc2_start <= 0;
                     end
                 end
                 FC3:begin
-                    layer_sel <= 4'd7;
                     fc3_start <= 1;
                     if(fc3_busy || fc3_done)begin
                         fc3_start <= 0;
                     end
+                    if(fc3_o_wr_en)
+                        logits[fc3_o_addr] <= fc3_o_data;
                 end
                 ARGMAX:begin
-                    layer_sel <= 4'd8;
                     argmax_start <= 1;
+                    argmax_i_data <= {
+                        logits[9], logits[8], logits[7], logits[6], logits[5],
+                        logits[4], logits[3], logits[2], logits[1], logits[0]
+                    };
                     if(argmax_done)begin
                         argmax_start <= 0;
+                        class_id <= argmax_idx;
                     end
                 end
                 DONE:begin
-                    layer_sel <= 4'd9;
                     done <= 1;
                     busy <= 0;
                 end
             endcase
         end
+    end
+    always @(*)begin
+        case(state)
+            IDLE:layer_sel = 4'd0;
+            CONV1:layer_sel = 4'd1;
+            POOL1:layer_sel = 4'd2;
+            CONV2:layer_sel = 4'd3;
+            POOL2:layer_sel = 4'd4;
+            FC1:layer_sel = 4'd5;
+            FC2:layer_sel = 4'd6;
+            FC3:layer_sel = 4'd7;
+            ARGMAX:layer_sel = 4'd8;
+            DONE:layer_sel = 4'd9;
+            default:layer_sel = 4'd0;
+        endcase
     end
     // endregion 状态机
     // region 地址赋值
@@ -645,9 +682,10 @@ module lenet_ctrl
                 o_data = fc3_o_data;
             end 
             ARGMAX:begin
-                o_data = argmax_o_data;
+                o_data = 0;
             end
             DONE:begin
+                o_data = 0;
             end
         endcase
     end
