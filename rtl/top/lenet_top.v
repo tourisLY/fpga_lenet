@@ -47,7 +47,27 @@ module lenet_top
 
 
     // region 信号定义
-
+    // lenet信号
+    reg lenet_start;
+    wire lenet_busy;
+    wire lenet_done;
+    wire lenet_i_rd_en;
+    wire [IMG_ADDR_W-1:0] lenet_i_rd_addr;
+    wire [ACT_W-1:0] lenet_i_rd_data;
+    wire lenet_o_rd_en;
+    wire [IMG_ADDR_W-1:0] lenet_o_rd_addr;
+    wire [ACT_W-1:0] lenet_o_rd_data;
+    wire lenet_w_rd_en;
+    wire [IMG_ADDR_W-1:0] lenet_w_rd_addr;
+    wire [WGT_W-1:0] lenet_w_rd_data;
+    wire lenet_b_rd_en;
+    wire [IMG_ADDR_W-1:0] lenet_b_rd_addr;
+    wire [ACC_W-1:0] lenet_b_rd_data;
+    wire lenet_o_wr_en;
+    wire [IMG_ADDR_W-1:0] lenet_o_wr_addr;
+    wire [ACT_W-1:0] lenet_o_wr_data;
+    wire [CLASS_W-1:0] lenet_class_id;
+    wire [3:0] lenet_layer_sel;
     // 启动信号
     wire conv1_ram_wr_en;
     wire conv1_ram_rd_en;
@@ -63,6 +83,8 @@ module lenet_top
     wire fc2_ram_rd_en;
     wire fc3_ram_wr_en;
     wire fc3_ram_rd_en;
+
+
     // endregion 信号定义
     // region 模块例化
     img_preprocess #(
@@ -98,28 +120,37 @@ module lenet_top
     );
 
     lenet_ctrl #(
-        .IMG_DEPTH(IMG_DEPTH),
-        .IMG_ADDR_W(IMG_ADDR_W),
-        .NUM_CLASSES(NUM_CLASSES),
-        .CLASS_W(CLASS_W),
         .ACT_W(ACT_W),
         .WGT_W(WGT_W),
-        .ACC_W(ACC_W)
+        .ACC_W(ACC_W),
+        .IMG_ADDR_W(IMG_ADDR_W),
+        .CLASS_W(CLASS_W)
     ) u_lenet_ctrl (
         .clk(clk),
         .rst_n(rst_n),
-        .i_start(i_lenet_start),
+        .start(lenet_start),
 
-        .o_busy(o_busy),
-        .o_done(o_done),
+        .o_busy(lenet_busy),
+        .o_done(lenet_done),
 
-        // ram接口
-        .o_img_addr(img_addr),
-        .i_img_data(img_data),
+        .i_rd_en(lenet_i_rd_en),
+        .i_rd_addr(lenet_i_rd_addr),
+        .i_data(lenet_i_rd_data),
 
-        // 分类结果
-        .o_class(o_class),
-        .o_class_valid(o_class_valid)
+        .w_rd_en(lenet_w_rd_en),
+        .w_rd_addr(lenet_w_rd_addr),
+        .w_rd_data(lenet_w_rd_data),
+
+        .b_rd_en(lenet_b_rd_en),
+        .b_rd_addr(lenet_b_rd_addr),
+        .b_rd_data(lenet_b_rd_data),
+
+        .o_wr_en(lenet_o_wr_en),
+        .o_wr_addr(lenet_o_wr_addr),
+        .o_wr_data(lenet_o_wr_data)
+
+        .class_id(lenet_class_id),
+        .layer_sel(lenet_layer_sel)
     );
 
     ram_sync #(
