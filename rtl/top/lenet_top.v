@@ -45,6 +45,12 @@ module lenet_top
     output wire        o_class_valid
 );
 
+
+    // region 信号定义
+
+    // 启动信号
+    wire conv1_ram_en;
+    // endregion 信号定义
     // region 模块例化
     img_preprocess #(
         .IN_W(IN_W),

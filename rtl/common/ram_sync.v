@@ -11,7 +11,7 @@ module ram_sync
     input wire clk,
     input wire rst_n,
 
-    input wire wd_en,
+    input wire wr_en,
     input wire [ADDR_W-1:0] wr_addr,
     input wire [DATA_W-1:0] wr_data,
 
@@ -31,7 +31,7 @@ module ram_sync
     end
 
     always @(posedge clk)begin
-        if(wd_en)begin
+        if(wr_en)begin
             mem[wr_addr] <= wr_data;
         end
     end
