@@ -205,6 +205,56 @@ module lenet_top
         endcase
     end
     
+    // 地址定义
+    wire [IMG_ADDR_W-1:0] conv1_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] conv1_w_rd_addr;
+    wire [IMG_ADDR_W-1:0] conv1_b_rd_addr;
+    wire [IMG_ADDR_W-1:0] conv1_o_wr_addr;
+    wire [IMG_ADDR_W-1:0] pool1_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] pool1_o_wr_addr;
+    wire [IMG_ADDR_W-1:0] conv2_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] conv2_w_rd_addr;
+    wire [IMG_ADDR_W-1:0] conv2_b_rd_addr;
+    wire [IMG_ADDR_W-1:0] conv2_o_wr_addr;
+    wire [IMG_ADDR_W-1:0] pool2_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] pool2_o_wr_addr;
+    wire [IMG_ADDR_W-1:0] fc1_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc1_w_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc1_b_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc1_o_wr_addr;
+    wire [IMG_ADDR_W-1:0] fc2_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc2_w_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc2_b_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc2_o_wr_addr;
+    wire [IMG_ADDR_W-1:0] fc3_i_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc3_w_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc3_b_rd_addr;
+    wire [IMG_ADDR_W-1:0] fc3_o_wr_addr;
+
+    assign conv1_i_rd_addr = lenet_i_rd_addr;
+    assign conv1_w_rd_addr = lenet_w_rd_addr;
+    assign conv1_b_rd_addr = lenet_b_rd_addr;
+    assign conv1_o_wr_addr = lenet_o_wr_addr;
+    assign pool1_i_rd_addr = lenet_i_rd_addr;
+    assign pool1_o_wr_addr = lenet_o_wr_addr;
+    assign conv2_i_rd_addr = lenet_i_rd_addr;
+    assign conv2_w_rd_addr = lenet_w_rd_addr;
+    assign conv2_b_rd_addr = lenet_b_rd_addr;
+    assign conv2_o_wr_addr = lenet_o_wr_addr;
+    assign pool2_i_rd_addr = lenet_i_rd_addr;
+    assign pool2_o_wr_addr = lenet_o_wr_addr;
+    assign fc1_i_rd_addr = lenet_i_rd_addr;
+    assign fc1_w_rd_addr = lenet_w_rd_addr;
+    assign fc1_b_rd_addr = lenet_b_rd_addr;
+    assign fc1_o_wr_addr = lenet_o_wr_addr;
+    assign fc2_i_rd_addr = lenet_i_rd_addr;
+    assign fc2_w_rd_addr = lenet_w_rd_addr;
+    assign fc2_b_rd_addr = lenet_b_rd_addr;
+    assign fc2_o_wr_addr = lenet_o_wr_addr;
+    assign fc3_i_rd_addr = lenet_i_rd_addr;
+    assign fc3_w_rd_addr = lenet_w_rd_addr;
+    assign fc3_b_rd_addr = lenet_b_rd_addr;
+    assign fc3_o_wr_addr = lenet_o_wr_addr;
 
     // endregion 信号定义
     // region 模块例化
