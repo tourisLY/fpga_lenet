@@ -33,17 +33,13 @@ module lenet_top
     input  wire        i_pix_valid,
     input  wire [23:0] i_pix_rgb,
 
-    // LeNet 启动
-    input  wire        i_lenet_start,
-
     // 状态
     output wire        o_img_ready,
-    output wire        o_busy,
-    output wire        o_done,
+    output reg        o_busy,
+    output reg        o_done,
 
     // 分类结果
-    output wire [CLASS_W-1:0] o_class,
-    output wire        o_class_valid
+    output wire [CLASS_W-1:0] o_class
 );
 
 
@@ -53,24 +49,24 @@ module lenet_top
     wire lenet_busy;
     wire lenet_done;
     wire lenet_i_rd_en;
-    wire [IMG_ADDR_W-1:0] lenet_i_rd_addr;
+    wire [BUS_ADDR_W-1:0] lenet_i_rd_addr;
     reg signed [ACT_W-1:0] lenet_i_rd_data;
     wire lenet_o_rd_en;
-    wire [IMG_ADDR_W-1:0] lenet_o_rd_addr;
+    wire [BUS_ADDR_W-1:0] lenet_o_rd_addr;
     reg signed [ACT_W-1:0] lenet_o_rd_data;
     wire lenet_w_rd_en;
-    wire [IMG_ADDR_W-1:0] lenet_w_rd_addr;
+    wire [BUS_ADDR_W-1:0] lenet_w_rd_addr;
     reg signed [WGT_W-1:0] lenet_w_rd_data;
     wire lenet_b_rd_en;
-    wire [IMG_ADDR_W-1:0] lenet_b_rd_addr;
+    wire [BUS_ADDR_W-1:0] lenet_b_rd_addr;
     reg signed [ACC_W-1:0] lenet_b_rd_data;
     wire lenet_o_wr_en;
-    wire [IMG_ADDR_W-1:0] lenet_o_wr_addr;
+    wire [BUS_ADDR_W-1:0] lenet_o_wr_addr;
     wire [ACT_W-1:0] lenet_o_wr_data;
     wire [CLASS_W-1:0] lenet_class_id;
     wire [3:0] lenet_layer_sel;
     // img_ram
-    wire img_ram_rd;
+    wire img_ram_rd_en;
     wire [IMG_ADDR_W-1:0] img_ram_rd_addr;
     wire [ACT_W-1:0] img_ram_rd_data;
     // ram启动信号
@@ -102,13 +98,13 @@ module lenet_top
     assign fc2_ram_wr_en = (lenet_layer_sel == 4'd6)? lenet_o_wr_en : 1'b0;
     assign fc2_ram_rd_en = (lenet_layer_sel == 4'd7)? lenet_i_rd_en : 1'b0;
     assign fc3_ram_wr_en = (lenet_layer_sel == 4'd7)? lenet_o_wr_en : 1'b0;
-    // assign fc3_ram_rd_en = (lenet_layer_sel == 4'd8)? lenet_i_rd_en : 1'b0;
+    assign fc3_ram_rd_en = 1'b0;
 
     // rom启动信号
-    wire comv1_rom_w_rd_en;
-    wire comv1_rom_b_rd_en;
-    wire comv2_rom_w_rd_en;
-    wire comv2_rom_b_rd_en;
+    wire conv1_rom_w_rd_en;
+    wire conv1_rom_b_rd_en;
+    wire conv2_rom_w_rd_en;
+    wire conv2_rom_b_rd_en;
     wire fc1_rom_w_rd_en;
     wire fc1_rom_b_rd_en;
     wire fc2_rom_w_rd_en;
@@ -116,10 +112,10 @@ module lenet_top
     wire fc3_rom_w_rd_en;
     wire fc3_rom_b_rd_en;
 
-    assign comv1_rom_w_rd_en = (lenet_layer_sel == 4'd1)? lenet_w_rd_en : 1'b0;
-    assign comv1_rom_b_rd_en = (lenet_layer_sel == 4'd1)? lenet_b_rd_en : 1'b0;
-    assign comv2_rom_w_rd_en = (lenet_layer_sel == 4'd3)? lenet_w_rd_en : 1'b0;
-    assign comv2_rom_b_rd_en = (lenet_layer_sel == 4'd3)? lenet_b_rd_en : 1'b0;
+    assign conv1_rom_w_rd_en = (lenet_layer_sel == 4'd1)? lenet_w_rd_en : 1'b0;
+    assign conv1_rom_b_rd_en = (lenet_layer_sel == 4'd1)? lenet_b_rd_en : 1'b0;
+    assign conv2_rom_w_rd_en = (lenet_layer_sel == 4'd3)? lenet_w_rd_en : 1'b0;
+    assign conv2_rom_b_rd_en = (lenet_layer_sel == 4'd3)? lenet_b_rd_en : 1'b0;
     assign fc1_rom_w_rd_en = (lenet_layer_sel == 4'd5)? lenet_w_rd_en : 1'b0;
     assign fc1_rom_b_rd_en = (lenet_layer_sel == 4'd5)? lenet_b_rd_en : 1'b0;
     assign fc2_rom_w_rd_en = (lenet_layer_sel == 4'd6)? lenet_w_rd_en : 1'b0;
@@ -267,6 +263,18 @@ module lenet_top
     wire [ACT_W-1:0] o_img_data;
     wire [ACT_W-1:0] img_data;
 
+    assign img_ram_rd_en = (lenet_layer_sel == 4'd1)? lenet_i_rd_en : 1'b0;
+    assign img_ram_rd_addr = lenet_i_rd_addr[IMG_ADDR_W-1:0];
+
+    // 直接和接口互动的端口
+    reg [CLASS_W-1:0] class_latch;
+    reg busy_r,done_r;
+
+    assign o_class = class_latch;
+    assign o_busy = busy_r;
+    assign o_done = done_r;
+
+
     // endregion 信号定义
     // region 模块例化
     img_preprocess #(
@@ -296,7 +304,7 @@ module lenet_top
         .wr_en(o_img_we),
         .wr_addr(o_img_addr),
         .wr_data(o_img_data),
-        .rd_en(img_ram_rd),
+        .rd_en(img_ram_rd_en),
         .rd_addr(img_ram_rd_addr),
         .rd_data(img_ram_rd_data)
     );
@@ -553,5 +561,94 @@ module lenet_top
         .rd_data(fc3_b_rd_data)
     );
     // endregion 模块例化
+    // region 状态机
+    localparam IDLE = 3'b000, WAIT_IMG = 3'b001, LENET_START = 3'b010, DONE = 3'b011, RUN = 3'b100;
+    reg [2:0] state, next_state;
+
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n) begin
+            state <= IDLE;
+        end else begin
+            state <= next_state;
+        end
+    end
+
+    always @(*) begin
+        case(state)
+            IDLE: begin
+                if(i_img_frame_start) begin
+                    next_state = WAIT_IMG;
+                end else begin
+                    next_state = IDLE;
+                end
+            end
+            WAIT_IMG: begin
+                if(o_img_ready) begin
+                    next_state = LENET_START;
+                end else begin
+                    next_state = WAIT_IMG;
+                end
+            end
+            LENET_START: begin
+                next_state = RUN;
+            end
+            RUN: begin
+                if(lenet_done) begin
+                    next_state = DONE;
+                end else begin
+                    next_state = RUN;
+                end
+            end
+            DONE: begin
+                next_state = IDLE;
+            end
+            default: begin
+                next_state = IDLE;
+            end
+        endcase
+    end
+
+    always @(posedge clk or negedge rst_n)begin
+        if(!rst_n)begin
+            lenet_start <= 1'b0;
+            class_latch <= {CLASS_W{1'b0}};
+            busy_r <= 1'b0;
+            done_r <= 1'b0;
+
+        end
+        else begin
+            case(state)
+                IDLE: begin
+                    busy_r <= 1'b0;
+                    done_r <= 1'b0;
+                    if(i_img_frame_start)begin
+                        busy_r <= 1'b1;
+                        done_r <= 1'b0;
+                    end
+                    else begin
+                        busy_r <= 1'b0;
+                        done_r <= 1'b0;
+                    end
+                end
+                WAIT_IMG: begin
+                    lenet_start <= 1'b0;
+                end
+                LENET_START: begin
+                    lenet_start <= 1'b1;
+                end
+                RUN: begin
+                    lenet_start <= 1'b0;
+                    if(lenet_done)begin
+                        class_latch <= lenet_class_id;
+                    end
+                end
+                DONE: begin
+                    busy_r <= 1'b0;
+                    done_r <= 1'b1;
+                end
+            endcase
+        end
+    end
+    // endregion 状态机
 
 endmodule
