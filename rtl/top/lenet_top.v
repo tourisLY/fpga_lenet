@@ -68,7 +68,7 @@ module lenet_top
     wire [ACT_W-1:0] lenet_o_wr_data;
     wire [CLASS_W-1:0] lenet_class_id;
     wire [3:0] lenet_layer_sel;
-    // 启动信号
+    // ram启动信号
     wire conv1_ram_wr_en;
     wire conv1_ram_rd_en;
     wire pool1_ram_wr_en;
@@ -83,6 +83,44 @@ module lenet_top
     wire fc2_ram_rd_en;
     wire fc3_ram_wr_en;
     wire fc3_ram_rd_en;
+
+    assign conv1_ram_wr_en = (lenet_layer_sel == 4'd1)? lenet_o_wr_en : 1'b0;
+    assign conv1_ram_rd_en = (lenet_layer_sel == 4'd1)? lenet_i_rd_en : 1'b0;
+    assign pool1_ram_wr_en = (lenet_layer_sel == 4'd2)? lenet_o_wr_en : 1'b0;
+    assign pool1_ram_rd_en = (lenet_layer_sel == 4'd2)? lenet_i_rd_en : 1'b0;
+    assign conv2_ram_wr_en = (lenet_layer_sel == 4'd3)? lenet_o_wr_en : 1'b0;
+    assign conv2_ram_rd_en = (lenet_layer_sel == 4'd3)? lenet_i_rd_en : 1'b0;
+    assign pool2_ram_wr_en = (lenet_layer_sel == 4'd4)? lenet_o_wr_en : 1'b0;
+    assign pool2_ram_rd_en = (lenet_layer_sel == 4'd4)? lenet_i_rd_en : 1'b0;   
+    assign fc1_ram_wr_en = (lenet_layer_sel == 4'd5)? lenet_o_wr_en : 1'b0;
+    assign fc1_ram_rd_en = (lenet_layer_sel == 4'd5)? lenet_i_rd_en : 1'b0;
+    assign fc2_ram_wr_en = (lenet_layer_sel == 4'd6)? lenet_o_wr_en : 1'b0;
+    assign fc2_ram_rd_en = (lenet_layer_sel == 4'd6)? lenet_i_rd_en : 1'b0;
+    assign fc3_ram_wr_en = (lenet_layer_sel == 4'd7)? lenet_o_wr_en : 1'b0;
+    assign fc3_ram_rd_en = (lenet_layer_sel == 4'd7)? lenet_i_rd_en : 1'b0;
+
+    // rom启动信号
+    wire comv1_rom_w_rd_en;
+    wire comv1_rom_b_rd_en;
+    wire comv2_rom_w_rd_en;
+    wire comv2_rom_b_rd_en;
+    wire fc1_rom_w_rd_en;
+    wire fc1_rom_b_rd_en;
+    wire fc2_rom_w_rd_en;
+    wire fc2_rom_b_rd_en;
+    wire fc3_rom_w_rd_en;
+    wire fc3_rom_b_rd_en;
+
+    assign comv1_rom_w_rd_en = (lenet_layer_sel == 4'd1)? lenet_w_rd_en : 1'b0;
+    assign comv1_rom_b_rd_en = (lenet_layer_sel == 4'd1)? lenet_b_rd_en : 1'b0;
+    assign comv2_rom_w_rd_en = (lenet_layer_sel == 4'd3)? lenet_w_rd_en : 1'b0;
+    assign comv2_rom_b_rd_en = (lenet_layer_sel == 4'd3)? lenet_b_rd_en : 1'b0;
+    assign fc1_rom_w_rd_en = (lenet_layer_sel == 4'd5)? lenet_w_rd_en : 1'b0;
+    assign fc1_rom_b_rd_en = (lenet_layer_sel == 4'd5)? lenet_b_rd_en : 1'b0;
+    assign fc2_rom_w_rd_en = (lenet_layer_sel == 4'd6)? lenet_w_rd_en : 1'b0;
+    assign fc2_rom_b_rd_en = (lenet_layer_sel == 4'd6)? lenet_b_rd_en : 1'b0;
+    assign fc3_rom_w_rd_en = (lenet_layer_sel == 4'd7)? lenet_w_rd_en : 1'b0;
+    assign fc3_rom_b_rd_en = (lenet_layer_sel == 4'd7)? lenet_b_rd_en : 1'b0;
 
 
     // endregion 信号定义
