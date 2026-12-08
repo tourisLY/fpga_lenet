@@ -327,99 +327,113 @@ module lenet_top
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) conv1_ram (
+    ) conv1_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(conv1_ram_wr_en),
+        .wr_addr(conv1_o_wr_addr),
+        .wr_data(conv1_o_wr_data),
+        .rd_en(conv1_ram_rd_en),
+        .rd_addr(conv1_i_rd_addr),
+        .rd_data(conv1_i_rd_data)
     );
 
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) pool1_ram (
+    ) pool1_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(pool1_ram_wr_en),
+        .wr_addr(pool1_o_wr_addr),
+        .wr_data(pool1_o_wr_data),
+        .rd_en(pool1_ram_rd_en),
+        .rd_addr(pool1_i_rd_addr),
+        .rd_data(pool1_i_rd_data)
     );
 
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) conv2_ram (
+    ) conv2_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(conv2_ram_wr_en),
+        .wr_addr(conv2_o_wr_addr),
+        .wr_data(conv2_o_wr_data),
+        .rd_en(conv2_ram_rd_en),
+        .rd_addr(conv2_i_rd_addr),
+        .rd_data(conv2_i_rd_data)
     );
 
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) pool2_ram (
+    ) pool2_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(pool2_ram_wr_en),
+        .wr_addr(pool2_o_wr_addr),
+        .wr_data(pool2_o_wr_data),
+        .rd_en(pool2_ram_rd_en),
+        .rd_addr(pool2_i_rd_addr),
+        .rd_data(pool2_i_rd_data)
+    );
+
+    ram_sync #(
+        .DATA_W(ACT_W),
+        .ADDR_W(IMG_ADDR_W)
+    ) pool2_img_ram (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wr_en(pool2_i_wr_en),
+        .wr_addr(pool2_i_wr_addr),
+        .wr_data(pool2_i_wr_data),
+        .rd_en(pool2_ram_rd_en),
+        .rd_addr(pool2_i_rd_addr),
+        .rd_data(pool2_i_rd_data)
     );
     
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) fc1_ram (
+    ) fc1_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(fc1_ram_wr_en),
+        .wr_addr(fc1_o_wr_addr),
+        .wr_data(fc1_o_wr_data),
+        .rd_en(fc1_ram_rd_en),
+        .rd_addr(fc1_i_rd_addr),
+        .rd_data(fc1_i_rd_data)
     );
 
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) fc2_ram (
+    ) fc2_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(fc2_ram_wr_en),
+        .wr_addr(fc2_o_wr_addr),
+        .wr_data(fc2_o_wr_data),
+        .rd_en(fc2_ram_rd_en),
+        .rd_addr(fc2_i_rd_addr),
+        .rd_data(fc2_i_rd_data)
     );
 
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
-    ) fc3_ram (
+    ) fc3_img_ram (
         .clk(clk),
         .rst_n(rst_n),
-        .wr_en(o_img_we),
-        .wr_addr(o_img_addr),
-        .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .wr_en(fc3_ram_wr_en),
+        .wr_addr(fc3_o_wr_addr),
+        .wr_data(fc3_o_wr_data),
+        .rd_en(fc3_ram_rd_en),
+        .rd_addr(fc3_i_rd_addr),
+        .rd_data(fc3_i_rd_data)
     );
 
     rom_sync #(
@@ -429,9 +443,9 @@ module lenet_top
     ) conv1_w_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(conv1_rom_w_rd_en),
+        .rd_addr(conv1_w_rd_addr),
+        .rd_data(conv1_w_rd_data)
     );
 
     rom_sync #(
@@ -441,9 +455,9 @@ module lenet_top
     ) conv1_b_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(conv1_rom_b_rd_en),
+        .rd_addr(conv1_b_rd_addr),
+        .rd_data(conv1_b_rd_data)
     );
 
     rom_sync #(
@@ -453,9 +467,9 @@ module lenet_top
     ) conv2_w_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(conv2_rom_w_rd_en),
+        .rd_addr(conv2_w_rd_addr),
+        .rd_data(conv2_w_rd_data)
     );
 
     rom_sync #(
@@ -465,9 +479,9 @@ module lenet_top
     ) conv2_b_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(conv2_rom_b_rd_en),
+        .rd_addr(conv2_b_rd_addr),
+        .rd_data(conv2_b_rd_data)
     );
 
     rom_sync #(
@@ -477,9 +491,9 @@ module lenet_top
     ) fc1_w_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(fc1_rom_w_rd_en),
+        .rd_addr(fc1_w_rd_addr),
+        .rd_data(fc1_w_rd_data)
     );
 
     rom_sync #(
@@ -489,9 +503,9 @@ module lenet_top
     ) fc1_b_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(fc1_rom_b_rd_en),
+        .rd_addr(fc1_b_rd_addr),
+        .rd_data(fc1_b_rd_data)
     );
 
     rom_sync #(
@@ -501,9 +515,9 @@ module lenet_top
     ) fc2_w_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(fc2_rom_w_rd_en),
+        .rd_addr(fc2_w_rd_addr),
+        .rd_data(fc2_w_rd_data)
     );
 
     rom_sync #(
@@ -513,9 +527,9 @@ module lenet_top
     ) fc2_b_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(fc2_rom_b_rd_en),
+        .rd_addr(fc2_b_rd_addr),
+        .rd_data(fc2_b_rd_data)
     );
 
     rom_sync #(
@@ -525,9 +539,9 @@ module lenet_top
     ) fc3_w_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(fc3_rom_w_rd_en),
+        .rd_addr(fc3_w_rd_addr),
+        .rd_data(fc3_w_rd_data)
     );
 
     rom_sync #(
@@ -537,9 +551,9 @@ module lenet_top
     ) fc3_b_rom (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(rd_en),
-        .rd_addr(wgt_addr),
-        .rd_data(wgt_data)
+        .rd_en(fc3_rom_b_rd_en),
+        .rd_addr(fc3_b_rd_addr),
+        .rd_data(fc3_b_rd_data)
     );
     // endregion 模块例化
 
