@@ -122,6 +122,89 @@ module lenet_top
     assign fc3_rom_w_rd_en = (lenet_layer_sel == 4'd7)? lenet_w_rd_en : 1'b0;
     assign fc3_rom_b_rd_en = (lenet_layer_sel == 4'd7)? lenet_b_rd_en : 1'b0;
 
+    // data信号
+    // 这里的data是从里面获取的
+    // 更加准确的说，rd是从ramrom里获取的，也就是给lenent赋值
+    // wr是写回ramrom，所以是被lenet赋值的
+    wire [ACT_W-1:0] conv1_i_rd_data;
+    wire [WGT_W-1:0] conv1_w_rd_data;
+    wire [ACC_W-1:0] conv1_b_rd_data;
+    wire [ACT_W-1:0] conv1_o_wr_data;
+    wire [ACT_W-1:0] pool1_i_rd_data;
+    wire [ACT_W-1:0] pool1_o_wr_data;
+    wire [ACT_W-1:0] conv2_i_rd_data;
+    wire [WGT_W-1:0] conv2_w_rd_data;
+    wire [ACC_W-1:0] conv2_b_rd_data;
+    wire [ACT_W-1:0] conv2_o_wr_data;
+    wire [ACT_W-1:0] pool2_i_rd_data;
+    wire [ACT_W-1:0] pool2_o_wr_data;
+    wire [ACT_W-1:0] fc1_i_rd_data;
+    wire [WGT_W-1:0] fc1_w_rd_data;
+    wire [ACC_W-1:0] fc1_b_rd_data;
+    wire [ACT_W-1:0] fc1_o_wr_data;
+    wire [ACT_W-1:0] fc2_i_rd_data;
+    wire [WGT_W-1:0] fc2_w_rd_data;
+    wire [ACC_W-1:0] fc2_b_rd_data;
+    wire [ACT_W-1:0] fc2_o_wr_data;
+    wire [ACT_W-1:0] fc3_i_rd_data;
+    wire [WGT_W-1:0] fc3_w_rd_data;
+    wire [ACC_W-1:0] fc3_b_rd_data;
+    wire [ACT_W-1:0] fc3_o_wr_data;
+
+    assign conv1_o_wr_data = lenet_o_wr_data;
+    assign pool1_o_wr_data = lenet_o_wr_data;
+    assign conv2_o_wr_data = lenet_o_wr_data;
+    assign pool2_o_wr_data = lenet_o_wr_data;
+    assign fc1_o_wr_data = lenet_o_wr_data;
+    assign fc2_o_wr_data = lenet_o_wr_data;
+    assign fc3_o_wr_data = lenet_o_wr_data;
+
+    always @(*)begin
+        case(lenet_layer_sel)
+            4'd0: begin
+                lenet_i_rd_data = 0;
+                lenet_w_rd_data = 0;
+                lenet_b_rd_data = 0;
+            end
+            4'd1: begin
+                lenet_i_rd_data = conv1_i_rd_data;
+                lenet_w_rd_data = conv1_w_rd_data;
+                lenet_b_rd_data = conv1_b_rd_data;
+            end
+            4'd2: begin
+                lenet_i_rd_data = pool1_i_rd_data;
+                lenet_w_rd_data = 0;
+                lenet_b_rd_data = 0;
+            end
+            4'd3: begin
+                lenet_i_rd_data = conv2_i_rd_data;
+                lenet_w_rd_data = conv2_w_rd_data;
+                lenet_b_rd_data = conv2_b_rd_data;
+            end
+            4'd4: begin
+                lenet_i_rd_data = pool2_i_rd_data;
+                lenet_w_rd_data = 0;
+                lenet_b_rd_data = 0;
+            end
+            4'd5: begin
+                lenet_i_rd_data = fc1_i_rd_data;
+                lenet_w_rd_data = fc1_w_rd_data;
+                lenet_b_rd_data = fc1_b_rd_data;
+            end
+            4'd6: begin
+                lenet_i_rd_data = fc2_i_rd_data;
+                lenet_w_rd_data = fc2_w_rd_data;
+                lenet_b_rd_data = fc2_b_rd_data;
+            end
+            4'd7: begin
+                lenet_i_rd_data = fc3_i_rd_data;
+                lenet_w_rd_data = fc3_w_rd_data;
+                lenet_b_rd_data = fc3_b_rd_data;
+            end
+            default
+        endcase
+    end
+    
 
     // endregion 信号定义
     // region 模块例化
