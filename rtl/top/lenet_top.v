@@ -1,6 +1,7 @@
 //  整网顶层
 
-`include "lenet_pkg.v"
+`include "lenet_pkg.vh"
+`include "nn_pkg.vh"
 
 module lenet_top 
 #(
@@ -19,7 +20,7 @@ module lenet_top
     parameter ACC_W = `ACC_W,
 
     parameter IMG_DEPTH = OUT_W * OUT_H,
-    parameter IMG_ADDR_W = $clog2(IMG_DEPTH)
+    parameter IMG_ADDR_W = $clog2(IMG_DEPTH),
 
     parameter BUS_ADDR_W = 17
 )
@@ -53,21 +54,25 @@ module lenet_top
     wire lenet_done;
     wire lenet_i_rd_en;
     wire [IMG_ADDR_W-1:0] lenet_i_rd_addr;
-    wire [ACT_W-1:0] lenet_i_rd_data;
+    reg signed [ACT_W-1:0] lenet_i_rd_data;
     wire lenet_o_rd_en;
     wire [IMG_ADDR_W-1:0] lenet_o_rd_addr;
-    wire [ACT_W-1:0] lenet_o_rd_data;
+    reg signed [ACT_W-1:0] lenet_o_rd_data;
     wire lenet_w_rd_en;
     wire [IMG_ADDR_W-1:0] lenet_w_rd_addr;
-    wire [WGT_W-1:0] lenet_w_rd_data;
+    reg signed [WGT_W-1:0] lenet_w_rd_data;
     wire lenet_b_rd_en;
     wire [IMG_ADDR_W-1:0] lenet_b_rd_addr;
-    wire [ACC_W-1:0] lenet_b_rd_data;
+    reg signed [ACC_W-1:0] lenet_b_rd_data;
     wire lenet_o_wr_en;
     wire [IMG_ADDR_W-1:0] lenet_o_wr_addr;
     wire [ACT_W-1:0] lenet_o_wr_data;
     wire [CLASS_W-1:0] lenet_class_id;
     wire [3:0] lenet_layer_sel;
+    // img_ram
+    wire img_ram_rd;
+    wire [IMG_ADDR_W-1:0] img_ram_rd_addr;
+    wire [ACT_W-1:0] img_ram_rd_data;
     // ram启动信号
     wire conv1_ram_wr_en;
     wire conv1_ram_rd_en;
@@ -85,19 +90,19 @@ module lenet_top
     wire fc3_ram_rd_en;
 
     assign conv1_ram_wr_en = (lenet_layer_sel == 4'd1)? lenet_o_wr_en : 1'b0;
-    assign conv1_ram_rd_en = (lenet_layer_sel == 4'd1)? lenet_i_rd_en : 1'b0;
+    assign conv1_ram_rd_en = (lenet_layer_sel == 4'd2)? lenet_i_rd_en : 1'b0;
     assign pool1_ram_wr_en = (lenet_layer_sel == 4'd2)? lenet_o_wr_en : 1'b0;
-    assign pool1_ram_rd_en = (lenet_layer_sel == 4'd2)? lenet_i_rd_en : 1'b0;
+    assign pool1_ram_rd_en = (lenet_layer_sel == 4'd3)? lenet_i_rd_en : 1'b0;
     assign conv2_ram_wr_en = (lenet_layer_sel == 4'd3)? lenet_o_wr_en : 1'b0;
-    assign conv2_ram_rd_en = (lenet_layer_sel == 4'd3)? lenet_i_rd_en : 1'b0;
+    assign conv2_ram_rd_en = (lenet_layer_sel == 4'd4)? lenet_i_rd_en : 1'b0;
     assign pool2_ram_wr_en = (lenet_layer_sel == 4'd4)? lenet_o_wr_en : 1'b0;
-    assign pool2_ram_rd_en = (lenet_layer_sel == 4'd4)? lenet_i_rd_en : 1'b0;   
+    assign pool2_ram_rd_en = (lenet_layer_sel == 4'd5)? lenet_i_rd_en : 1'b0;   
     assign fc1_ram_wr_en = (lenet_layer_sel == 4'd5)? lenet_o_wr_en : 1'b0;
-    assign fc1_ram_rd_en = (lenet_layer_sel == 4'd5)? lenet_i_rd_en : 1'b0;
+    assign fc1_ram_rd_en = (lenet_layer_sel == 4'd6)? lenet_i_rd_en : 1'b0;
     assign fc2_ram_wr_en = (lenet_layer_sel == 4'd6)? lenet_o_wr_en : 1'b0;
-    assign fc2_ram_rd_en = (lenet_layer_sel == 4'd6)? lenet_i_rd_en : 1'b0;
+    assign fc2_ram_rd_en = (lenet_layer_sel == 4'd7)? lenet_i_rd_en : 1'b0;
     assign fc3_ram_wr_en = (lenet_layer_sel == 4'd7)? lenet_o_wr_en : 1'b0;
-    assign fc3_ram_rd_en = (lenet_layer_sel == 4'd7)? lenet_i_rd_en : 1'b0;
+    // assign fc3_ram_rd_en = (lenet_layer_sel == 4'd8)? lenet_i_rd_en : 1'b0;
 
     // rom启动信号
     wire comv1_rom_w_rd_en;
@@ -126,30 +131,30 @@ module lenet_top
     // 这里的data是从里面获取的
     // 更加准确的说，rd是从ramrom里获取的，也就是给lenent赋值
     // wr是写回ramrom，所以是被lenet赋值的
-    wire [ACT_W-1:0] conv1_i_rd_data;
-    wire [WGT_W-1:0] conv1_w_rd_data;
-    wire [ACC_W-1:0] conv1_b_rd_data;
-    wire [ACT_W-1:0] conv1_o_wr_data;
-    wire [ACT_W-1:0] pool1_i_rd_data;
-    wire [ACT_W-1:0] pool1_o_wr_data;
-    wire [ACT_W-1:0] conv2_i_rd_data;
-    wire [WGT_W-1:0] conv2_w_rd_data;
-    wire [ACC_W-1:0] conv2_b_rd_data;
-    wire [ACT_W-1:0] conv2_o_wr_data;
-    wire [ACT_W-1:0] pool2_i_rd_data;
-    wire [ACT_W-1:0] pool2_o_wr_data;
-    wire [ACT_W-1:0] fc1_i_rd_data;
-    wire [WGT_W-1:0] fc1_w_rd_data;
-    wire [ACC_W-1:0] fc1_b_rd_data;
-    wire [ACT_W-1:0] fc1_o_wr_data;
-    wire [ACT_W-1:0] fc2_i_rd_data;
-    wire [WGT_W-1:0] fc2_w_rd_data;
-    wire [ACC_W-1:0] fc2_b_rd_data;
-    wire [ACT_W-1:0] fc2_o_wr_data;
-    wire [ACT_W-1:0] fc3_i_rd_data;
-    wire [WGT_W-1:0] fc3_w_rd_data;
-    wire [ACC_W-1:0] fc3_b_rd_data;
-    wire [ACT_W-1:0] fc3_o_wr_data;
+    wire signed [ACT_W-1:0] conv1_i_rd_data;
+    wire signed [WGT_W-1:0] conv1_w_rd_data;
+    wire signed [ACC_W-1:0] conv1_b_rd_data;
+    wire signed [ACT_W-1:0] conv1_o_wr_data;
+    wire signed [ACT_W-1:0] pool1_i_rd_data;
+    wire signed [ACT_W-1:0] pool1_o_wr_data;
+    wire signed [ACT_W-1:0] conv2_i_rd_data;
+    wire signed [WGT_W-1:0] conv2_w_rd_data;
+    wire signed [ACC_W-1:0] conv2_b_rd_data;
+    wire signed [ACT_W-1:0] conv2_o_wr_data;
+    wire signed [ACT_W-1:0] pool2_i_rd_data;
+    wire signed [ACT_W-1:0] pool2_o_wr_data;
+    wire signed [ACT_W-1:0] fc1_i_rd_data;
+    wire signed [WGT_W-1:0] fc1_w_rd_data;
+    wire signed [ACC_W-1:0] fc1_b_rd_data;
+    wire signed [ACT_W-1:0] fc1_o_wr_data;
+    wire signed [ACT_W-1:0] fc2_i_rd_data;
+    wire signed [WGT_W-1:0] fc2_w_rd_data;
+    wire signed [ACC_W-1:0] fc2_b_rd_data;
+    wire signed [ACT_W-1:0] fc2_o_wr_data;
+    wire signed [ACT_W-1:0] fc3_i_rd_data;
+    wire signed [WGT_W-1:0] fc3_w_rd_data;
+    wire signed [ACC_W-1:0] fc3_b_rd_data;
+    wire signed [ACT_W-1:0] fc3_o_wr_data;
 
     assign conv1_o_wr_data = lenet_o_wr_data;
     assign pool1_o_wr_data = lenet_o_wr_data;
@@ -167,41 +172,41 @@ module lenet_top
                 lenet_b_rd_data = 0;
             end
             4'd1: begin
-                lenet_i_rd_data = conv1_i_rd_data;
+                lenet_i_rd_data = img_ram_rd_data;
                 lenet_w_rd_data = conv1_w_rd_data;
                 lenet_b_rd_data = conv1_b_rd_data;
             end
             4'd2: begin
-                lenet_i_rd_data = pool1_i_rd_data;
-                lenet_w_rd_data = 0;
-                lenet_b_rd_data = 0;
+                lenet_i_rd_data = conv1_i_rd_data;
             end
             4'd3: begin
-                lenet_i_rd_data = conv2_i_rd_data;
+                lenet_i_rd_data = pool1_i_rd_data;
                 lenet_w_rd_data = conv2_w_rd_data;
                 lenet_b_rd_data = conv2_b_rd_data;
             end
             4'd4: begin
-                lenet_i_rd_data = pool2_i_rd_data;
-                lenet_w_rd_data = 0;
-                lenet_b_rd_data = 0;
+                lenet_i_rd_data = conv2_i_rd_data;
             end
             4'd5: begin
-                lenet_i_rd_data = fc1_i_rd_data;
+                lenet_i_rd_data = pool2_i_rd_data;
                 lenet_w_rd_data = fc1_w_rd_data;
                 lenet_b_rd_data = fc1_b_rd_data;
             end
             4'd6: begin
-                lenet_i_rd_data = fc2_i_rd_data;
+                lenet_i_rd_data = fc1_i_rd_data;
                 lenet_w_rd_data = fc2_w_rd_data;
                 lenet_b_rd_data = fc2_b_rd_data;
             end
             4'd7: begin
-                lenet_i_rd_data = fc3_i_rd_data;
+                lenet_i_rd_data = fc2_i_rd_data;
                 lenet_w_rd_data = fc3_w_rd_data;
                 lenet_b_rd_data = fc3_b_rd_data;
             end
-            default
+            default:begin
+                lenet_i_rd_data = 0;
+                lenet_w_rd_data = 0;
+                lenet_b_rd_data = 0;
+            end
         endcase
     end
     
@@ -256,6 +261,12 @@ module lenet_top
     assign fc3_b_rd_addr = lenet_b_rd_addr;
     assign fc3_o_wr_addr = lenet_o_wr_addr;
 
+    // img预处理和ram通信
+    wire o_img_we;
+    wire [IMG_ADDR_W-1:0] o_img_addr;
+    wire [ACT_W-1:0] o_img_data;
+    wire [ACT_W-1:0] img_data;
+
     // endregion 信号定义
     // region 模块例化
     img_preprocess #(
@@ -285,24 +296,24 @@ module lenet_top
         .wr_en(o_img_we),
         .wr_addr(o_img_addr),
         .wr_data(o_img_data),
-        .rd_en(1'b0),
-        .rd_addr(1'b0),
-        .rd_data(img_data)
+        .rd_en(img_ram_rd),
+        .rd_addr(img_ram_rd_addr),
+        .rd_data(img_ram_rd_data)
     );
 
     lenet_ctrl #(
         .ACT_W(ACT_W),
         .WGT_W(WGT_W),
         .ACC_W(ACC_W),
-        .IMG_ADDR_W(IMG_ADDR_W),
+        .NUM_CLASSES(NUM_CLASSES),
         .CLASS_W(CLASS_W)
     ) u_lenet_ctrl (
         .clk(clk),
         .rst_n(rst_n),
         .start(lenet_start),
 
-        .o_busy(lenet_busy),
-        .o_done(lenet_done),
+        .busy(lenet_busy),
+        .done(lenet_done),
 
         .i_rd_en(lenet_i_rd_en),
         .i_rd_addr(lenet_i_rd_addr),
@@ -310,15 +321,15 @@ module lenet_top
 
         .w_rd_en(lenet_w_rd_en),
         .w_rd_addr(lenet_w_rd_addr),
-        .w_rd_data(lenet_w_rd_data),
+        .w_data(lenet_w_rd_data),
 
         .b_rd_en(lenet_b_rd_en),
         .b_rd_addr(lenet_b_rd_addr),
-        .b_rd_data(lenet_b_rd_data),
+        .b_data(lenet_b_rd_data),
 
         .o_wr_en(lenet_o_wr_en),
         .o_wr_addr(lenet_o_wr_addr),
-        .o_wr_data(lenet_o_wr_data)
+        .o_data(lenet_o_wr_data),
 
         .class_id(lenet_class_id),
         .layer_sel(lenet_layer_sel)
@@ -380,20 +391,6 @@ module lenet_top
         .rd_data(pool2_i_rd_data)
     );
 
-    ram_sync #(
-        .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
-    ) pool2_img_ram (
-        .clk(clk),
-        .rst_n(rst_n),
-        .wr_en(pool2_i_wr_en),
-        .wr_addr(pool2_i_wr_addr),
-        .wr_data(pool2_i_wr_data),
-        .rd_en(pool2_ram_rd_en),
-        .rd_addr(pool2_i_rd_addr),
-        .rd_data(pool2_i_rd_data)
-    );
-    
     ram_sync #(
         .DATA_W(ACT_W),
         .ADDR_W(IMG_ADDR_W)
