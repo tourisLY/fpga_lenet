@@ -207,55 +207,74 @@ module lenet_top
     end
     
     // 地址定义
-    wire [IMG_ADDR_W-1:0] conv1_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] conv1_w_rd_addr;
-    wire [IMG_ADDR_W-1:0] conv1_b_rd_addr;
-    wire [IMG_ADDR_W-1:0] conv1_o_wr_addr;
-    wire [IMG_ADDR_W-1:0] pool1_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] pool1_o_wr_addr;
-    wire [IMG_ADDR_W-1:0] conv2_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] conv2_w_rd_addr;
-    wire [IMG_ADDR_W-1:0] conv2_b_rd_addr;
-    wire [IMG_ADDR_W-1:0] conv2_o_wr_addr;
-    wire [IMG_ADDR_W-1:0] pool2_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] pool2_o_wr_addr;
-    wire [IMG_ADDR_W-1:0] fc1_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc1_w_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc1_b_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc1_o_wr_addr;
-    wire [IMG_ADDR_W-1:0] fc2_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc2_w_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc2_b_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc2_o_wr_addr;
-    wire [IMG_ADDR_W-1:0] fc3_i_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc3_w_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc3_b_rd_addr;
-    wire [IMG_ADDR_W-1:0] fc3_o_wr_addr;
+    localparam CONV1_AW   = $clog2(`CONV1_ELEMS);
+    localparam POOL1_AW   = $clog2(`POOL1_ELEMS);
+    localparam CONV2_AW   = $clog2(`CONV2_ELEMS);
+    localparam POOL2_AW   = $clog2(`POOL2_ELEMS);
+    localparam FC1_AW     = $clog2(`FC1_ELEMS);
+    localparam FC2_AW     = $clog2(`FC2_ELEMS);
+    localparam FC3_AW     = $clog2(`FC3_ELEMS);
 
-    assign conv1_i_rd_addr = lenet_i_rd_addr;
-    assign conv1_w_rd_addr = lenet_w_rd_addr;
-    assign conv1_b_rd_addr = lenet_b_rd_addr;
-    assign conv1_o_wr_addr = lenet_o_wr_addr;
-    assign pool1_i_rd_addr = lenet_i_rd_addr;
-    assign pool1_o_wr_addr = lenet_o_wr_addr;
-    assign conv2_i_rd_addr = lenet_i_rd_addr;
-    assign conv2_w_rd_addr = lenet_w_rd_addr;
-    assign conv2_b_rd_addr = lenet_b_rd_addr;
-    assign conv2_o_wr_addr = lenet_o_wr_addr;
-    assign pool2_i_rd_addr = lenet_i_rd_addr;
-    assign pool2_o_wr_addr = lenet_o_wr_addr;
-    assign fc1_i_rd_addr = lenet_i_rd_addr;
-    assign fc1_w_rd_addr = lenet_w_rd_addr;
-    assign fc1_b_rd_addr = lenet_b_rd_addr;
-    assign fc1_o_wr_addr = lenet_o_wr_addr;
-    assign fc2_i_rd_addr = lenet_i_rd_addr;
-    assign fc2_w_rd_addr = lenet_w_rd_addr;
-    assign fc2_b_rd_addr = lenet_b_rd_addr;
-    assign fc2_o_wr_addr = lenet_o_wr_addr;
-    assign fc3_i_rd_addr = lenet_i_rd_addr;
-    assign fc3_w_rd_addr = lenet_w_rd_addr;
-    assign fc3_b_rd_addr = lenet_b_rd_addr;
-    assign fc3_o_wr_addr = lenet_o_wr_addr;
+    localparam CONV1_W_AW = $clog2(`CONV1_W_NUM);
+    localparam CONV1_B_AW = $clog2(`CONV1_B_NUM);
+    localparam CONV2_W_AW = $clog2(`CONV2_W_NUM);
+    localparam CONV2_B_AW = $clog2(`CONV2_B_NUM);
+    localparam FC1_W_AW   = $clog2(`FC1_W_NUM);
+    localparam FC1_B_AW   = $clog2(`FC1_B_NUM);
+    localparam FC2_W_AW   = $clog2(`FC2_W_NUM);
+    localparam FC2_B_AW   = $clog2(`FC2_B_NUM);
+    localparam FC3_W_AW   = $clog2(`FC3_W_NUM);
+    localparam FC3_B_AW   = $clog2(`FC3_B_NUM);
+
+    wire [CONV1_AW-1:0] conv1_i_rd_addr;
+    wire [CONV1_W_AW-1:0] conv1_w_rd_addr;
+    wire [CONV1_B_AW-1:0] conv1_b_rd_addr;
+    wire [CONV1_AW-1:0] conv1_o_wr_addr;
+    wire [POOL1_AW-1:0] pool1_i_rd_addr;
+    wire [POOL1_AW-1:0] pool1_o_wr_addr;
+    wire [CONV2_AW-1:0] conv2_i_rd_addr;
+    wire [CONV2_W_AW-1:0] conv2_w_rd_addr;
+    wire [CONV2_B_AW-1:0] conv2_b_rd_addr;
+    wire [CONV2_AW-1:0] conv2_o_wr_addr;
+    wire [POOL2_AW-1:0] pool2_i_rd_addr;
+    wire [POOL2_AW-1:0] pool2_o_wr_addr;
+    wire [FC1_AW-1:0] fc1_i_rd_addr;
+    wire [FC1_W_AW-1:0] fc1_w_rd_addr;
+    wire [FC1_B_AW-1:0] fc1_b_rd_addr;
+    wire [FC1_AW-1:0] fc1_o_wr_addr;
+    wire [FC2_AW-1:0] fc2_i_rd_addr;
+    wire [FC2_W_AW-1:0] fc2_w_rd_addr;
+    wire [FC2_B_AW-1:0] fc2_b_rd_addr;
+    wire [FC2_AW-1:0] fc2_o_wr_addr;
+    wire [FC3_AW-1:0] fc3_i_rd_addr;
+    wire [FC3_W_AW-1:0] fc3_w_rd_addr;
+    wire [FC3_B_AW-1:0] fc3_b_rd_addr;
+    wire [FC3_AW-1:0] fc3_o_wr_addr;
+
+    assign conv1_i_rd_addr = lenet_i_rd_addr[CONV1_AW-1:0];
+    assign conv1_w_rd_addr = lenet_w_rd_addr[CONV1_W_AW-1:0];
+    assign conv1_b_rd_addr = lenet_b_rd_addr[CONV1_B_AW-1:0];
+    assign conv1_o_wr_addr = lenet_o_wr_addr[CONV1_AW-1:0];
+    assign pool1_i_rd_addr = lenet_i_rd_addr[POOL1_AW-1:0];
+    assign pool1_o_wr_addr = lenet_o_wr_addr[POOL1_AW-1:0];
+    assign conv2_i_rd_addr = lenet_i_rd_addr[CONV2_AW-1:0];
+    assign conv2_w_rd_addr = lenet_w_rd_addr[CONV2_W_AW-1:0];
+    assign conv2_b_rd_addr = lenet_b_rd_addr[CONV2_B_AW-1:0];
+    assign conv2_o_wr_addr = lenet_o_wr_addr[CONV2_AW-1:0];
+    assign pool2_i_rd_addr = lenet_i_rd_addr[POOL2_AW-1:0];
+    assign pool2_o_wr_addr = lenet_o_wr_addr[POOL2_AW-1:0];
+    assign fc1_i_rd_addr = lenet_i_rd_addr[FC1_AW-1:0];
+    assign fc1_w_rd_addr = lenet_w_rd_addr[FC1_W_AW-1:0];
+    assign fc1_b_rd_addr = lenet_b_rd_addr[FC1_B_AW-1:0];
+    assign fc1_o_wr_addr = lenet_o_wr_addr[FC1_AW-1:0];
+    assign fc2_i_rd_addr = lenet_i_rd_addr[FC2_AW-1:0];
+    assign fc2_w_rd_addr = lenet_w_rd_addr[FC2_W_AW-1:0];
+    assign fc2_b_rd_addr = lenet_b_rd_addr[FC2_B_AW-1:0];
+    assign fc2_o_wr_addr = lenet_o_wr_addr[FC2_AW-1:0];
+    assign fc3_i_rd_addr = lenet_i_rd_addr[FC3_AW-1:0];
+    assign fc3_w_rd_addr = lenet_w_rd_addr[FC3_W_AW-1:0];
+    assign fc3_b_rd_addr = lenet_b_rd_addr[FC3_B_AW-1:0];
+    assign fc3_o_wr_addr = lenet_o_wr_addr[FC3_AW-1:0];
 
     // img预处理和ram通信
     wire o_img_we;
@@ -345,7 +364,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(CONV1_AW)
     ) conv1_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -359,7 +378,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(POOL1_AW)
     ) pool1_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -373,7 +392,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(CONV2_AW)
     ) conv2_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -387,7 +406,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(POOL2_AW)
     ) pool2_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -401,7 +420,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(FC1_AW)
     ) fc1_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -415,7 +434,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(FC2_AW)
     ) fc2_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -429,7 +448,7 @@ module lenet_top
 
     ram_sync #(
         .DATA_W(ACT_W),
-        .ADDR_W(IMG_ADDR_W)
+        .ADDR_W(FC3_AW)
     ) fc3_img_ram (
         .clk(clk),
         .rst_n(rst_n),
@@ -443,7 +462,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(CONV1_W_AW),
         .INIT_FILE("conv1_w.hex")
     ) conv1_w_rom (
         .clk(clk),
@@ -455,7 +474,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(CONV1_B_AW),
         .INIT_FILE("conv1_b.hex")
     ) conv1_b_rom (
         .clk(clk),
@@ -467,7 +486,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(CONV2_W_AW),
         .INIT_FILE("conv2_w.hex")
     ) conv2_w_rom (
         .clk(clk),
@@ -479,7 +498,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(CONV2_B_AW),
         .INIT_FILE("conv2_b.hex")
     ) conv2_b_rom (
         .clk(clk),
@@ -491,7 +510,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(FC1_W_AW),
         .INIT_FILE("fc1_w.hex")
     ) fc1_w_rom (
         .clk(clk),
@@ -503,7 +522,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(FC1_B_AW),
         .INIT_FILE("fc1_b.hex")
     ) fc1_b_rom (
         .clk(clk),
@@ -515,7 +534,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(FC2_W_AW),
         .INIT_FILE("fc2_w.hex")
     ) fc2_w_rom (
         .clk(clk),
@@ -527,7 +546,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(FC2_B_AW),
         .INIT_FILE("fc2_b.hex")
     ) fc2_b_rom (
         .clk(clk),
@@ -539,7 +558,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(FC3_W_AW),
         .INIT_FILE("fc3_w.hex")
     ) fc3_w_rom (
         .clk(clk),
@@ -551,7 +570,7 @@ module lenet_top
 
     rom_sync #(
         .DATA_W(WGT_W),
-        .ADDR_W(IMG_ADDR_W),
+        .ADDR_W(FC3_B_AW),
         .INIT_FILE("fc3_b.hex")
     ) fc3_b_rom (
         .clk(clk),
