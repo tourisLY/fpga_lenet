@@ -92,7 +92,7 @@ module lenet_board_top (
     reg [7:0] test_img [0:1023];
 
     initial begin
-        $readmemh("data/img/test_32x32.mem", test_img);
+        $readmemh("C:/A-Work-Storage/lenet/data/img/test_32x32.mem", test_img);
     end
 
     // -------------------------------------------------------------------------

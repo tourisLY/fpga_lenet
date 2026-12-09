@@ -467,7 +467,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(WGT_W),
         .ADDR_W(CONV1_W_AW),
-        .INIT_FILE("data/lenet/conv1_w.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/conv1_w.mem")
     ) conv1_w_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -479,7 +479,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(ACC_W),
         .ADDR_W(CONV1_B_AW),
-        .INIT_FILE("data/lenet/conv1_b.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/conv1_b.mem")
     ) conv1_b_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -491,7 +491,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(WGT_W),
         .ADDR_W(CONV2_W_AW),
-        .INIT_FILE("data/lenet/conv2_w.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/conv2_w.mem")
     ) conv2_w_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -503,7 +503,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(ACC_W),
         .ADDR_W(CONV2_B_AW),
-        .INIT_FILE("data/lenet/conv2_b.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/conv2_b.mem")
     ) conv2_b_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -515,7 +515,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(WGT_W),
         .ADDR_W(FC1_W_AW),
-        .INIT_FILE("data/lenet/fc1_w.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/fc1_w.mem")
     ) fc1_w_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -527,7 +527,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(ACC_W),
         .ADDR_W(FC1_B_AW),
-        .INIT_FILE("data/lenet/fc1_b.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/fc1_b.mem")
     ) fc1_b_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -539,7 +539,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(WGT_W),
         .ADDR_W(FC2_W_AW),
-        .INIT_FILE("data/lenet/fc2_w.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/fc2_w.mem")
     ) fc2_w_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -551,7 +551,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(ACC_W),
         .ADDR_W(FC2_B_AW),
-        .INIT_FILE("data/lenet/fc2_b.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/fc2_b.mem")
     ) fc2_b_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -563,7 +563,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(WGT_W),
         .ADDR_W(FC3_W_AW),
-        .INIT_FILE("data/lenet/fc3_w.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/fc3_w.mem")
     ) fc3_w_rom (
         .clk(clk),
         .rst_n(rst_n),
@@ -575,7 +575,7 @@ module lenet_top
     rom_sync #(
         .DATA_W(ACC_W),
         .ADDR_W(FC3_B_AW),
-        .INIT_FILE("data/lenet/fc3_b.mem")
+        .INIT_FILE("C:/A-Work-Storage/lenet/data/lenet/fc3_b.mem")
     ) fc3_b_rom (
         .clk(clk),
         .rst_n(rst_n),
