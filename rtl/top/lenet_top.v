@@ -35,8 +35,8 @@ module lenet_top
 
     // 状态
     output wire        o_img_ready,
-    output reg        o_busy,
-    output reg        o_done,
+    output wire        o_busy,
+    output wire        o_done,
 
     // 分类结果
     output wire [CLASS_W-1:0] o_class
