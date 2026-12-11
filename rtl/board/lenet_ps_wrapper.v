@@ -15,6 +15,12 @@ module lenet_ps_wrapper (
     input  wire       rst_n,
 
     input  wire       start,
+
+    // Image BRAM read port (256 x 32-bit words = 1024 bytes)
+    output reg        bram_en,
+    output reg  [7:0] bram_addr,
+    input  wire [31:0] bram_dout,
+
     output wire [4:0] status
 );
 
@@ -23,9 +29,13 @@ module lenet_ps_wrapper (
     localparam SEND      = 3'd2;
     localparam WAIT_DONE = 3'd3;
     localparam DONE      = 3'd4;
+    localparam LOAD      = 3'd5;
+    localparam LOAD_WAIT = 3'd6;
+    localparam LOAD_CAP  = 3'd7;
 
     reg [2:0] state;
     reg [10:0] pix_cnt;
+    reg [7:0] load_cnt;
 
     reg        img_frame_start;
     reg        pix_valid;
@@ -35,19 +45,15 @@ module lenet_ps_wrapper (
     reg       done_reg;
     reg       start_d;
 
+    // Local copy of the 32x32 image, loaded from the AXI BRAM.
+    reg [7:0] img_mem [0:1023];
+
     wire start_pulse = start & ~start_d;
 
     wire o_img_ready;
     wire o_busy;
     wire o_done;
     wire [3:0] o_class;
-
-    // 32x32 测试图，1024 x 8bit 原始灰度
-    reg [7:0] test_img [0:1023];
-
-    initial begin
-        $readmemh("C:/A-Work-Storage/lenet/data/img/test_32x32.mem", test_img);
-    end
 
     lenet_top #(
         .IN_W(32),
@@ -68,25 +74,24 @@ module lenet_ps_wrapper (
         .o_class(o_class)
     );
 
-    // Debug status while not done:
-    //   status[0]   = done
-    //   status[3:1] = state
-    //   status[4]   = start_d
-    assign status = done_reg ? {class_latch, done_reg}
-                             : {start_d, state, done_reg};
+    assign status = {class_latch, done_reg};
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state           <= IDLE;
             pix_cnt         <= 11'd0;
+            load_cnt        <= 8'd0;
             img_frame_start <= 1'b0;
             pix_valid       <= 1'b0;
             pix_rgb         <= 24'd0;
             class_latch     <= 4'd0;
             done_reg        <= 1'b0;
             start_d         <= 1'b0;
+            bram_en         <= 1'b0;
+            bram_addr       <= 8'd0;
         end else begin
             start_d <= start;
+            bram_en <= 1'b0;
 
             case (state)
                 IDLE: begin
@@ -94,9 +99,39 @@ module lenet_ps_wrapper (
                     pix_valid       <= 1'b0;
                     if (start_pulse) begin
                         pix_cnt     <= 11'd0;
+                        load_cnt    <= 8'd0;
                         done_reg    <= 1'b0;
                         class_latch <= 4'd0;
-                        state       <= START;
+                        state       <= LOAD;
+                    end
+                end
+
+                LOAD: begin
+                    img_frame_start <= 1'b0;
+                    pix_valid       <= 1'b0;
+                    bram_en         <= 1'b1;
+                    bram_addr       <= load_cnt;
+                    state           <= LOAD_WAIT;
+                end
+
+                LOAD_WAIT: begin
+                    img_frame_start <= 1'b0;
+                    pix_valid       <= 1'b0;
+                    state           <= LOAD_CAP;
+                end
+
+                LOAD_CAP: begin
+                    img_frame_start <= 1'b0;
+                    pix_valid       <= 1'b0;
+                    img_mem[{load_cnt, 2'b00}] <= bram_dout[7:0];
+                    img_mem[{load_cnt, 2'b01}] <= bram_dout[15:8];
+                    img_mem[{load_cnt, 2'b10}] <= bram_dout[23:16];
+                    img_mem[{load_cnt, 2'b11}] <= bram_dout[31:24];
+                    if (load_cnt == 8'd255) begin
+                        state <= START;
+                    end else begin
+                        load_cnt <= load_cnt + 1'b1;
+                        state    <= LOAD;
                     end
                 end
 
@@ -110,9 +145,9 @@ module lenet_ps_wrapper (
                     img_frame_start <= 1'b0;
                     pix_valid       <= 1'b1;
                     pix_rgb         <= {
-                        test_img[pix_cnt[9:0]],
-                        test_img[pix_cnt[9:0]],
-                        test_img[pix_cnt[9:0]]
+                        img_mem[pix_cnt[9:0]],
+                        img_mem[pix_cnt[9:0]],
+                        img_mem[pix_cnt[9:0]]
                     };
 
                     if (pix_cnt == 11'd1023) begin
@@ -137,9 +172,10 @@ module lenet_ps_wrapper (
                 DONE: begin
                     if (start_pulse) begin
                         pix_cnt     <= 11'd0;
+                        load_cnt    <= 8'd0;
                         done_reg    <= 1'b0;
                         class_latch <= 4'd0;
-                        state       <= START;
+                        state       <= LOAD;
                     end
                 end
 
