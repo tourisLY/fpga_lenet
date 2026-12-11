@@ -185,9 +185,10 @@ module lenet_board_top (
                     };
 
                     if (pix_cnt == 11'd1023) begin
-                        pix_cnt   <= 11'd0;
-                        pix_valid <= 1'b0;
-                        state     <= WAIT_DONE;
+                        // Keep pix_valid high for one more cycle so the
+                        // downstream sampler can capture the last pixel.
+                        pix_cnt <= 11'd0;
+                        state   <= WAIT_DONE;
                     end else begin
                         pix_cnt <= pix_cnt + 1'b1;
                     end
