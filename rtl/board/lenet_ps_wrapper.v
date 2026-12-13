@@ -18,7 +18,7 @@ module lenet_ps_wrapper (
 
     // Image BRAM read port (256 x 32-bit words = 1024 bytes)
     output reg        bram_en,
-    output reg  [7:0] bram_addr,
+    output reg  [9:0] bram_addr,
     input  wire [31:0] bram_dout,
 
     output wire [4:0] status
@@ -88,7 +88,7 @@ module lenet_ps_wrapper (
             done_reg        <= 1'b0;
             start_d         <= 1'b0;
             bram_en         <= 1'b0;
-            bram_addr       <= 8'd0;
+            bram_addr       <= 10'd0;
         end else begin
             start_d <= start;
             bram_en <= 1'b0;
@@ -110,7 +110,7 @@ module lenet_ps_wrapper (
                     img_frame_start <= 1'b0;
                     pix_valid       <= 1'b0;
                     bram_en         <= 1'b1;
-                    bram_addr       <= load_cnt;
+                    bram_addr       <= {load_cnt, 2'b00};
                     state           <= LOAD_WAIT;
                 end
 
